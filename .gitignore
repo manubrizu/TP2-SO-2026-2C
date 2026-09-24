@@ -1,0 +1,21 @@
+#Binary Files
+*.bin
+*.sys
+
+#The images
+*.img
+*.qcow2
+*.vmdk
+
+#Object files
+*.o.vs/
+
+# Local IDE files
+.vs/
+
+# Build artifacts
+*.o
+*.bin
+*.img
+*.qcow2
+*.vmdk
