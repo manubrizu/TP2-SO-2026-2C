@@ -163,7 +163,7 @@ SECTION .text
     mov [exceptionRegs + 8*5], rdi
     mov [exceptionRegs + 8*6], rbp
 
-    lea rax, [rsp + 8*3]
+    mov rax, [rsp + 8*3]
     mov [exceptionRegs + 8*7], rax      
 
     mov [exceptionRegs + 8*8], r8
@@ -195,7 +195,7 @@ SECTION .text
     mov [%1 + 8*5], rdi
     mov [%1 + 8*6], rbp
 
-    lea rax, [rsp + 8*3]
+    mov rax, [rsp + 8*3]
     mov [%1 + 8*7], rax         ; RSP anterior
 
     mov [%1 + 8*8], r8

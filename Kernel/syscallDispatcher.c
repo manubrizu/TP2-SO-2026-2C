@@ -8,6 +8,13 @@ typedef struct {
     uint32_t scale;
 } Text ;
 
+typedef struct {
+    uint32_t x, y;
+    const uint8_t  *sprite;
+    uint32_t w, h;
+    const uint32_t *palette;
+} SpriteArgs;
+
 uint64_t syscallDispatcher(uint64_t fd, uint64_t buffer, uint64_t count, uint64_t arg4, uint64_t arg5, uint64_t sysID) {
 
     switch (sysID) {
@@ -64,14 +71,7 @@ uint64_t syscallDispatcher(uint64_t fd, uint64_t buffer, uint64_t count, uint64_
         case SYS_BACKSPACE:
             terminalBackspace();
             return 0;
-
-        typedef struct {
-            uint32_t x, y;
-            const uint8_t  *sprite;
-            uint32_t w, h;
-            const uint32_t *palette;
-        } SpriteArgs;
-        
+       
         case SYS_DRAW_SPRITE: {
             const SpriteArgs *a = (const SpriteArgs *)fd;
             drawSprite(a->x, a->y, a->sprite, a->w, a->h, a->palette);
@@ -86,10 +86,11 @@ uint64_t syscallDispatcher(uint64_t fd, uint64_t buffer, uint64_t count, uint64_
             terminalSetCursorEnabled(fd);
             return 0;
         
-        case SYS_DRAW_TEXT: 
+        case SYS_DRAW_TEXT: {
             const Text * args = (const Text *) fd;
             drawTextScaled(args->text, args->x, args->y, args->color, args->scale);
             return 0;
+        }
     
         case SYS_SET_TARGET_HASH:
             setTargetHash((uint64_t) fd);

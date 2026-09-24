@@ -1,21 +1,26 @@
-#Binary Files
+# Objetos y librerías
+*.o
+*.a
+*.elf
+
+# Binarios generados
 *.bin
 *.sys
 
-#The images
+# Imágenes de disco
 *.img
 *.qcow2
 *.vmdk
 
-#Object files
-*.o.vs/
+# Marcador del memory manager compilado
+Kernel/.mm-*
 
-# Local IDE files
+# Editores
 .vs/
+.vscode/
+.idea/
+*.swp
 
-# Build artifacts
-*.o
-*.bin
-*.img
-*.qcow2
-*.vmdk
+# Basura de Windows / WSL
+*Zone.Identifier
+.cache/

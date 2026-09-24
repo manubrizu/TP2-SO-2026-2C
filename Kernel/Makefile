@@ -1,33 +1,34 @@
 include Makefile.inc
 
-KERNEL=kernel.bin
+KERNEL = kernel.bin
 
-SOURCES=$(wildcard *.c) $(wildcard graphics/*.c)
-SOURCES_ASM=$(wildcard asm/*.asm)
+MM ?= mm
 
-OBJECTS=$(SOURCES:.c=.o)
-OBJECTS_ASM=$(SOURCES_ASM:.asm=.o)
+ifeq ($(MM),buddy)
+GCCFLAGS += -DUSE_BUDDY
+endif
 
-LOADERSRC=loader.asm
-LOADEROBJECT=$(LOADERSRC:.asm=.o)
+SOURCES      = $(wildcard *.c) $(wildcard memory/$(MM).c)
+SOURCES_ASM  = $(wildcard asm/*.asm)
 
-STATICLIBS=
+OBJECTS      = $(SOURCES:.c=.o)
+OBJECTS_ASM  = $(SOURCES_ASM:.asm=.o)
+
+LOADERSRC    = loader.asm
+LOADEROBJECT = $(LOADERSRC:.asm=.o)
 
 all: $(KERNEL)
 
-$(KERNEL): $(LOADEROBJECT) $(OBJECTS) $(STATICLIBS) $(OBJECTS_ASM)
-	$(LD) $(LDFLAGS) -T kernel.ld -o $(KERNEL) $(LOADEROBJECT) $(OBJECTS) $(OBJECTS_ASM) $(STATICLIBS)
+$(KERNEL): $(LOADEROBJECT) $(OBJECTS) $(OBJECTS_ASM)
+	$(LD) $(LDFLAGS) -T kernel.ld -o $(KERNEL) $(LOADEROBJECT) $(OBJECTS) $(OBJECTS_ASM)
 
 %.o: %.c
 	$(GCC) $(GCCFLAGS) -I./include -c $< -o $@
 
-%.o : %.asm
+%.o: %.asm
 	$(ASM) $(ASMFLAGS) $< -o $@
 
-$(LOADEROBJECT):
-	$(ASM) $(ASMFLAGS) $(LOADERSRC) -o $(LOADEROBJECT)
-
 clean:
-	rm -rf asm/*.o graphics/*.o *.o *.bin
+	rm -rf asm/*.o memory/*.o *.o *.bin
 
 .PHONY: all clean

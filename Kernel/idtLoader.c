@@ -1,8 +1,8 @@
 #include <idtLoader.h>
 
 #pragma pack(push)	
-#pragma pack(pop)			
-#pragma pack (1) 	
+#pragma pack (1)
+#pragma pack(pop)			 	
 
 typedef struct {
   uint16_t offset_l, selector;
