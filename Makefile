@@ -61,10 +61,10 @@ docker-shell:
 	docker exec -it $(CONTAINER) bash
 
 docker-build:
-	docker exec -it $(CONTAINER) make -C /root
+	./compile.sh
 
 docker-build-buddy:
-	docker exec -it $(CONTAINER) make -C /root buddy
+	./compile.sh buddy
 
 docker-clean:
 	docker exec -it $(CONTAINER) make -C /root clean

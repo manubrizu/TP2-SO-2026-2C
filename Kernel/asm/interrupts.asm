@@ -7,8 +7,6 @@ GLOBAL _hlt
 
 GLOBAL _irq00Handler
 GLOBAL _irq01Handler
-GLOBAL _irq03Handler
-GLOBAL _irq04Handler
 
 GLOBAL _exception0Handler
 GLOBAL _exception6Handler
@@ -158,14 +156,6 @@ _irq00Handler:
 ; Keyboard
 _irq01Handler:
 	irqHandlerMaster 1
-
-;Serial Port 2 and 4
-_irq03Handler:
-	irqHandlerMaster 3
-
-;Serial Port 1 and 3
-_irq04Handler:
-	irqHandlerMaster 4
 
 ;Zero Division Exception
 _exception0Handler:

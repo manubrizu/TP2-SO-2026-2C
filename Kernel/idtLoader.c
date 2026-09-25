@@ -1,8 +1,6 @@
 #include <idtLoader.h>
 
-#pragma pack(push)	
-#pragma pack (1)
-#pragma pack(pop)			 	
+#pragma pack(push, 1)	
 
 typedef struct {
   uint16_t offset_l, selector;
@@ -11,6 +9,7 @@ typedef struct {
   uint32_t offset_h, other_cero;
 } DESCR_INT;
 
+#pragma pack(pop)
 
 DESCR_INT * idt = (DESCR_INT *) 0;
 

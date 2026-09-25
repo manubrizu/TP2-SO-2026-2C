@@ -1,12 +1,26 @@
 #!/bin/bash
+set -e
 
-CONTAINER=TPEArqui
-USER_ID=$(id -u)
-GROUP_ID=$(id -g)
+cd "$(dirname "$0")"
 
-docker start $CONTAINER
+IMAGE=agodio/itba-so-multiarch:3.1
+CONTAINER=so-tpe2
+TARGET=${1:-all}          # ./compile.sh        -> memory manager propio
+                          # ./compile.sh buddy  -> buddy system
 
-docker exec -it -u $USER_ID:$GROUP_ID $CONTAINER make clean -C /root/Toolchain
-docker exec -it -u $USER_ID:$GROUP_ID $CONTAINER make clean -C /root/
-docker exec -it -u $USER_ID:$GROUP_ID $CONTAINER make -C /root/Toolchain
-docker exec -it -u $USER_ID:$GROUP_ID $CONTAINER make -C /root/
+if ! docker image inspect "$IMAGE" > /dev/null 2>&1; then
+    docker pull "$IMAGE"
+fi
+
+if [ -z "$(docker ps -aq -f name=^${CONTAINER}$)" ]; then
+    docker run -d -it --name "$CONTAINER" \
+        -v "$PWD:/root" -u "$(id -u):$(id -g)" \
+        -v /etc/passwd:/etc/passwd:ro -v /etc/group:/etc/group:ro \
+        -e XDG_CACHE_HOME=/tmp \
+        "$IMAGE" bash > /dev/null
+elif [ -z "$(docker ps -q -f name=^${CONTAINER}$)" ]; then
+    docker start "$CONTAINER" > /dev/null
+fi
+
+docker exec "$CONTAINER" make -C /root clean
+docker exec "$CONTAINER" make -C /root "$TARGET"
