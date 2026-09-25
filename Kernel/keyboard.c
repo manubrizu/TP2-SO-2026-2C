@@ -202,11 +202,6 @@ void keyboardHandler(void) {
         return;
     }
 
-    if (scancode == F1_SCAN_CODE) {
-        saveKeyboardSnapshot();
-        return;
-    }
-
     if (scancode == LEFT_SHIFT_SCAN || scancode == RIGHT_SHIFT_SCAN) {
         shift_pressed = 1;
         return;

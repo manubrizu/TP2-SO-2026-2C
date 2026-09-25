@@ -15,6 +15,5 @@ void timer_handler(void);
 uint64_t ticks_elapsed(void);
 uint64_t seconds_elapsed(void);
 uint64_t msec_elapsed(void);
-void delay_ms(uint64_t msec);
 
 #endif

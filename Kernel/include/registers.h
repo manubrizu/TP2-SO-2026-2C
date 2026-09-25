@@ -31,10 +31,7 @@ typedef struct {
 } REGS;
 
 extern REGS exceptionRegs;
-extern REGS keyboardCandidateRegs;
 
-void saveKeyboardSnapshot(void);
-uint64_t getSavedRegisters(REGS * destination);
 void printRegisters(const REGS * regs);
 
 #endif

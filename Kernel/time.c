@@ -1,4 +1,5 @@
 #include <time.h>
+#include <stdint.h>
 
 static volatile uint64_t ticks = 0;
 
@@ -26,9 +27,4 @@ uint64_t seconds_elapsed(void) {
 
 uint64_t msec_elapsed(void) {
     return (ticks * 1000) / TIMER_HZ;
-}
-
-void delay_ms(uint64_t msec) {
-    uint64_t start = msec_elapsed();
-    while ((msec_elapsed() - start) < msec);
 }

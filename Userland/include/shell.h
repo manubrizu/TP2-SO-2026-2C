@@ -3,11 +3,6 @@
 
 #include <stdio.h>
 #include <libString.h>
-#include <clock.h>
-#include <registers.h>
-#include <font.h>
-#include <cracker.h>
-#include <pacman_game.h>
 
 #define MAX_COMMAND_LENGTH 128
 #define PROMPT "user@kernel:~$ "
@@ -16,10 +11,10 @@
 typedef void (*commandFunction)(void);
 
 typedef struct {
-    const char* name;
+    const char * name;
     commandFunction function;
-} CMD ;
+} CMD;
 
-void shellStart();
+void shellStart(void);
 
 #endif

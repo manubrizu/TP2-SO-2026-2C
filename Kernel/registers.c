@@ -1,10 +1,6 @@
 #include <registers.h>
 
 REGS exceptionRegs;
-REGS keyboardCandidateRegs;
-
-static REGS savedRegs;
-static uint8_t savedRegsValid = 0;
 
 static void printHex(uint64_t value) {
     static const char digits[] = "0123456789ABCDEF";
@@ -21,20 +17,6 @@ static void printRegister(const char * name, uint64_t value) {
     terminalWrite(": ");
     printHex(value);
     terminalPutChar('\n');
-}
-
-void saveKeyboardSnapshot(void) {
-    memcpy(&savedRegs, &keyboardCandidateRegs, sizeof(REGS));
-    savedRegsValid = 1;
-}
-
-uint64_t getSavedRegisters(REGS * destination) {
-    if (!savedRegsValid) {
-        return 0;
-    }
-
-    memcpy(destination, &savedRegs, sizeof(REGS));
-    return 1;
 }
 
 void printRegisters(const REGS* regs) {
