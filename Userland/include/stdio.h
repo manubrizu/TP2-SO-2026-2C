@@ -3,9 +3,11 @@
 
 #include <stdint.h>
 #include <syscalls.h>
+#include <stdarg.h>  
+#include <stddef.h>
 #include <libString.h>
 
-void printf(const char * str);
+int printf(const char *fmt, ...);
 void putChar(char c);
 char getChar();
 int tryGetChar(char * c);

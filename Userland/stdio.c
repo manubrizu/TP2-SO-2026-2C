@@ -1,8 +1,40 @@
 #include <stdio.h>
+#include <stdint.h>
+#include <stdarg.h>  
 
-void printf(const char * str) {
-    sys_write(1, str, strlen(str));
+static int printUnsigned(uint64_t v, int base) {
+    char buf[20];
+    int n = 0, count;
+    do { buf[n++] = "0123456789abcdef"[v % base]; v /= base; } while (v);
+    count = n;
+    while (n) putChar(buf[--n]);
+    return count;
 }
+
+int printf(const char *fmt, ...) {
+    va_list ap;
+    int count = 0;
+    va_start(ap, fmt);
+    for (; *fmt; fmt++) {
+        if (*fmt != '%') { putChar(*fmt); count++; continue; }
+        fmt++;
+        if (*fmt == 'l') fmt++;                      
+        switch (*fmt) {
+            case 'd': { int64_t v = va_arg(ap, int);   
+                        if (v < 0) { putChar('-'); count++; v = -v; }
+                        count += printUnsigned(v, 10); break; }
+            case 'u': count += printUnsigned(va_arg(ap, unsigned), 10); break;
+            case 'x': count += printUnsigned(va_arg(ap, unsigned), 16); break;
+            case 'c': putChar(va_arg(ap, int)); count++; break;
+            case 's': { const char *s = va_arg(ap, const char *);
+                        while (*s) { putChar(*s++); count++; } break; }
+            case '%': putChar('%'); count++; break;
+        }
+    }
+    va_end(ap);
+    return count;
+}
+
 
 void putChar(char c) {
     sys_write(1, &c, 1);

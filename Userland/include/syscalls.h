@@ -10,6 +10,8 @@
 #define SYS_SET_CURSOR_POSITION 4
 #define SYS_SET_CURSOR_ENABLED  5
 #define SYS_GET_MSEC            6
+#define SYS_MALLOC              7
+#define SYS_FREE                8
 
 uint64_t sys_read(uint64_t fd, char * buffer, uint64_t count);
 uint64_t sys_write(uint64_t fd, const char * buffer, uint64_t count);
@@ -18,5 +20,7 @@ void     sys_backspace(void);
 void     sys_set_cursor_position(uint64_t column, uint64_t row);
 void     sys_set_cursor_enabled(uint64_t enabled);
 uint64_t sys_get_msec(void);
+void * sys_malloc(uint64_t size);
+void   sys_free(void * ptr);
 
 #endif

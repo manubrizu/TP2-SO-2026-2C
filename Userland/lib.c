@@ -1,4 +1,6 @@
 #include <lib.h>
+#include <stddef.h>
+#include <syscalls.h>
 
 void * memset(void * destination, int32_t c, uint64_t length){
 	uint8_t chr = (uint8_t)c;
@@ -34,4 +36,12 @@ void * memcpy(void * destination, const void * source, uint64_t length){
 	}
 
 	return destination;
+}
+
+void * malloc(size_t size) {
+    return (void *) sys_malloc(size);
+}
+
+void free(void * ptr) {
+    sys_free(ptr);
 }

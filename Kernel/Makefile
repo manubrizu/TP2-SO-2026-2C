@@ -8,7 +8,7 @@ ifeq ($(MM),buddy)
 GCCFLAGS += -DUSE_BUDDY
 endif
 
-SOURCES      = $(wildcard *.c) $(wildcard memory/$(MM).c)
+SOURCES      = $(wildcard *.c) $(wildcard memory/$(MM).c) $(wildcard process/*.c) $(wildcard ipc/*.c)
 SOURCES_ASM  = $(wildcard asm/*.asm)
 
 OBJECTS      = $(SOURCES:.c=.o)
@@ -23,12 +23,16 @@ $(KERNEL): $(LOADEROBJECT) $(OBJECTS) $(OBJECTS_ASM)
 	$(LD) $(LDFLAGS) -T kernel.ld -o $(KERNEL) $(LOADEROBJECT) $(OBJECTS) $(OBJECTS_ASM)
 
 %.o: %.c
-	$(GCC) $(GCCFLAGS) -I./include -c $< -o $@
+	$(GCC) $(GCCFLAGS) -MMD -MP -I./include -c $< -o $@
+
+-include $(OBJECTS:.o=.d)
 
 %.o: %.asm
 	$(ASM) $(ASMFLAGS) $< -o $@
 
 clean:
-	rm -rf asm/*.o memory/*.o *.o *.bin
+	find . -name '*.o' -delete
+	find . -name '*.d' -delete
+	rm -f $(KERNEL)
 
 .PHONY: all clean
