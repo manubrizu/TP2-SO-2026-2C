@@ -21,6 +21,7 @@ all: $(KERNEL)
 
 $(KERNEL): $(LOADEROBJECT) $(OBJECTS) $(OBJECTS_ASM)
 	$(LD) $(LDFLAGS) -T kernel.ld -o $(KERNEL) $(LOADEROBJECT) $(OBJECTS) $(OBJECTS_ASM)
+	$(LD) $(LDFLAGS) -T kernel.ld --oformat=elf64-x86-64 -o kernel.elf $(LOADEROBJECT) $(OBJECTS) $(OBJECTS_ASM)
 
 %.o: %.c
 	$(GCC) $(GCCFLAGS) -MMD -MP -I./include -c $< -o $@
@@ -33,6 +34,6 @@ $(KERNEL): $(LOADEROBJECT) $(OBJECTS) $(OBJECTS_ASM)
 clean:
 	find . -name '*.o' -delete
 	find . -name '*.d' -delete
-	rm -f $(KERNEL)
+	rm -f $(KERNEL) kernel.elf
 
 .PHONY: all clean

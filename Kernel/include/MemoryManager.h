@@ -25,4 +25,6 @@ void memoryStatus(MemoryManagerADT mm, MemoryStatus *out);
 
 MemoryManagerADT createKernelMemoryManager(void *managedMemory, size_t managedSize);
 
+extern MemoryManagerADT kernelMemoryManager;
+
 #endif

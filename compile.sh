@@ -22,5 +22,5 @@ elif [ -z "$(docker ps -q -f name=^${CONTAINER}$)" ]; then
     docker start "$CONTAINER" > /dev/null
 fi
 
-docker exec "$CONTAINER" make -C /root clean
-docker exec "$CONTAINER" make -C /root "$TARGET"
+docker exec -t -e GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01' "$CONTAINER" make -C /root clean
+docker exec -t -e GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01' "$CONTAINER" make -C /root "$TARGET"
