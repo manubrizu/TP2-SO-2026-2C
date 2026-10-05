@@ -21,6 +21,8 @@ void *allocMemory(MemoryManagerADT restrict mm, size_t memoryToAllocate);
 
 void freeMemory(MemoryManagerADT mm, void *ptr);
 
-void  memoryStatus(MemoryManagerADT mm, MemoryStatus *out);
+void memoryStatus(MemoryManagerADT mm, MemoryStatus *out);
+
+MemoryManagerADT createKernelMemoryManager(void *managedMemory, size_t managedSize);
 
 #endif
