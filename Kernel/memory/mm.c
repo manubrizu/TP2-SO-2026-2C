@@ -11,6 +11,19 @@ typedef struct MemoryManagerCDT {
     size_t    usedBlocks;
 } MemoryManagerCDT;
 
+MemoryManagerADT createMemoryManager(void *restrict memoryForMemoryManager,
+                                     void *restrict managedMemory,
+                                     size_t managedSize) {
+    MemoryManagerADT mm = (MemoryManagerADT) memoryForMemoryManager;
+
+    mm->managedMemory = (uint8_t *) managedMemory;
+    mm->managedSize   = managedSize;
+    mm->nextFree      = 0;
+    mm->usedBlocks    = 0;
+
+    return mm;
+}
+
 MemoryManagerADT createKernelMemoryManager(void * managedMemory, size_t managedSize) {
     static MemoryManagerCDT control;
     return createMemoryManager(&control, managedMemory, managedSize);

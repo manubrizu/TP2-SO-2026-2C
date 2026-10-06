@@ -14,7 +14,7 @@ all: $(MODULE)
 
 $(MODULE): $(SOURCES) $(HEADERS) $(OBJECTS_ASM) _loader.c
 	$(GCC) $(GCCFLAGS) -I../include -I../tests -T sampleCodeModule.ld \
-	    -Wl,--oformat=elf64-x86-64 \
+	    -no-pie -Wl,--oformat=elf64-x86-64 \
 	    _loader.c $(SOURCES) $(OBJECTS_ASM) -o ../sampleCodeModule.elf
 	$(OBJCOPY) -O binary ../sampleCodeModule.elf ../$(MODULE)
 
