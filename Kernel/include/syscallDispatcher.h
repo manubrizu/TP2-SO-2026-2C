@@ -16,7 +16,7 @@
 #define SYS_GET_MSEC            6
 #define SYS_MALLOC              7
 #define SYS_FREE                8
-#define SYS_MEM_STATUS 9
+#define SYS_MEM_STATUS          9
 
 uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
                            uint64_t arg4, uint64_t arg5, uint64_t sysID);

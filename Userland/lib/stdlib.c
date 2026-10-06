@@ -1,4 +1,4 @@
-#include <lib.h>
+#include <stdlib.h>
 #include <stddef.h>
 #include <syscalls.h>
 
