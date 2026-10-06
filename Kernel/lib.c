@@ -34,3 +34,31 @@ void * memcpy(void * destination, const void * source, uint64_t length){
 
 	return destination;
 }
+
+uint64_t strLength(const char *str) {
+    uint64_t length = 0;
+    while (str[length] != '\0') {
+        length++;
+    }
+    return length;
+}
+
+// Copia como mucho maxLength - 1 caracteres y siempre termina en '\0'
+void strCopy(char *dest, const char *src, uint64_t maxLength) {
+    if (maxLength == 0) {
+        return;
+    }
+    uint64_t i = 0;
+    for (; i < maxLength - 1 && src[i] != '\0'; i++) {
+        dest[i] = src[i];
+    }
+    dest[i] = '\0';
+}
+
+int32_t strCompare(const char *s1, const char *s2) {
+    while (*s1 != '\0' && *s1 == *s2) {
+        s1++;
+        s2++;
+    }
+    return (unsigned char) *s1 - (unsigned char) *s2;
+}
