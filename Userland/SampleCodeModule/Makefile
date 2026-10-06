@@ -13,9 +13,12 @@ all: $(MODULE)
 	$(ASM) $(ASMFLAGS) $< -o $@
 
 $(MODULE): $(SOURCES) $(HEADERS) $(OBJECTS_ASM) _loader.c
-	$(GCC) $(GCCFLAGS) -I../include -I../tests -T sampleCodeModule.ld _loader.c $(SOURCES) $(OBJECTS_ASM) -o ../$(MODULE)
+	$(GCC) $(GCCFLAGS) -I../include -I../tests -T sampleCodeModule.ld \
+	    -Wl,--oformat=elf64-x86-64 \
+	    _loader.c $(SOURCES) $(OBJECTS_ASM) -o ../sampleCodeModule.elf
+	$(OBJCOPY) -O binary ../sampleCodeModule.elf ../$(MODULE)
 
 clean:
-	rm -rf *.o ../$(MODULE)
+	rm -rf *.o ../$(MODULE) ../sampleCodeModule.elf
 
 .PHONY: all clean

@@ -71,12 +71,30 @@ docker-clean:
 
 # ---------- Ejecución ----------
 
+mm-native:
+	gcc -std=c99 -Wall -Wextra -g -O0 -fsanitize=address,undefined \
+	    -I Kernel/include \
+	    -o /tmp/mm_native Kernel/memory/$(MM).c Kernel/memory/MemoryManagerTest.c
+	/tmp/mm_native
+
+mm-debug:
+	gcc -std=c99 -Wall -Wextra -g -O0 \
+	    -I Kernel/include \
+	    -o /tmp/mm_native Kernel/memory/$(MM).c Kernel/memory/MemoryManagerTest.c
+	gdb /tmp/mm_native
+
 run:
 	qemu-system-x86_64 -hda Image/x64BareBonesImage.qcow2 -m 512
 
 run-debug:
 	qemu-system-x86_64 -hda Image/x64BareBonesImage.qcow2 -m 512 -s -S
 
+run-int:
+	qemu-system-x86_64 -hda Image/x64BareBonesImage.qcow2 -m 512 -d int 2>&1 | grep "v="
+
+debug:
+	gdb -x debug.gdb
+
 .PHONY: all buddy toolchain bootloader kernel userland image mm-stamp clean \
         docker-pull docker-up docker-down docker-shell docker-build \
-        docker-build-buddy docker-clean run run-debug
+        docker-build-buddy docker-clean test-mm debug-mm run run-debug debug

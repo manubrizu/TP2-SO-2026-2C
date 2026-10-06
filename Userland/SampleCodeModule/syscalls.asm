@@ -9,6 +9,7 @@ GLOBAL sys_set_cursor_enabled
 GLOBAL sys_get_msec
 GLOBAL sys_malloc
 GLOBAL sys_free
+GLOBAL sys_mem_status
 
 sys_read:
     mov rax, 0
@@ -52,5 +53,10 @@ sys_malloc:
 
 sys_free:
     mov rax, 8
+    int 80h
+    ret
+
+sys_mem_status:
+    mov rax, 9
     int 80h
     ret

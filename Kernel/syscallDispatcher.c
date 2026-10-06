@@ -1,4 +1,5 @@
 #include <syscallDispatcher.h>
+#include <kernelMemory.h>
 
 uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
                            uint64_t arg4, uint64_t arg5, uint64_t sysID) {
@@ -43,6 +44,17 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
         case SYS_GET_MSEC:
             return msec_elapsed();
 
+        case SYS_MALLOC:
+            return (uint64_t) allocMemory(kernelMemoryManager, arg1);
+
+        case SYS_FREE:
+            freeMemory(kernelMemoryManager, (void *) arg1);   
+            return 0;
+
+        case SYS_MEM_STATUS:
+            memoryStatus(kernelMemoryManager, (MemoryStatus *) arg1);
+            return 0;
+        
         default:
             return 0;
     }

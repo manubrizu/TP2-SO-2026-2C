@@ -1,4 +1,7 @@
 #include <kernel.h>
+#include <kernelMemory.h>
+
+MemoryManagerADT kernelMemoryManager;
 
 extern uint8_t text;
 extern uint8_t rodata;
@@ -73,11 +76,12 @@ void * initializeKernelBinary(){
 int main() {
     terminalInit();
 
-	timer_init();
+    kernelMemoryManager = createMemoryManager(MM_STRUCT_ADDRESS, HEAP_START, HEAP_SIZE);
 
+    timer_init();
     load_idt();
 
-    ((EntryPoint)sampleCodeModuleAddress)();
+    ((EntryPoint) sampleCodeModuleAddress)();
 
     while (1);
 
