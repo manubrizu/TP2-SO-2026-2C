@@ -13,12 +13,16 @@ GLOBAL _exception6Handler
 
 GLOBAL _syscallHandler
 
+GLOBAL _forceSwitch
+
 EXTERN irqDispatcher
 
 EXTERN exceptionDispatcher
 EXTERN exceptionRegs
 
 EXTERN syscallDispatcher
+
+EXTERN schedule
 
 SECTION .text
 
@@ -151,7 +155,25 @@ picSlaveMask:
 
 ;8254 Timer (Timer Tick)
 _irq00Handler:
-	irqHandlerMaster 0
+	;irqHandlerMaster 0
+    pushState
+
+    mov rdi, 0
+    call irqDispatcher
+
+    mov rdi, rsp
+    call schedule  ;scheduler decide prox proceso
+    mov rsp, rax
+
+    mov al, 20h    ;EOI
+    out 20h, al
+
+    popState
+    iretq
+
+_forceSwitch:  ;llama al timer interrupt
+    int 20h
+    ret
 
 ; Keyboard
 _irq01Handler:

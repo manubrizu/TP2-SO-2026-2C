@@ -6,9 +6,6 @@
 
 void initScheduler();
 
-//Agrega un proceso ready a la cola del scheduler
-void schedulerAdd(PCB *pcb);
-
 //Devuelve el proceso que se esta ejecutando actualmente
 PCB *getCurrentProcess();
 

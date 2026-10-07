@@ -15,6 +15,8 @@ void _exception6Handler(void);
 
 void _syscallHandler(void);
 
+void _forceSwitch(void);
+
 void _cli(void);
 
 void _sti(void);

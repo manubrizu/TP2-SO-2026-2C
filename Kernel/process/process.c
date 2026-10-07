@@ -72,7 +72,7 @@ pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char *
     pcb->rsp = buildInitialStack(pcb->stackBase, entry, argc, pcb->argv);
 
     processes[pid] = pcb;
-    schedulerAdd(pcb); //TODO: scheduler
+    //schedulerAdd(pcb); //TODO: scheduler
 
     return pid;
 }

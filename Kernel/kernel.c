@@ -1,5 +1,7 @@
 #include <kernel.h>
 #include <MemoryManager.h>
+#include <process.h>
+#include <scheduler.h>
 
 extern uint8_t text;
 extern uint8_t rodata;
@@ -81,12 +83,19 @@ int main() {
 
     kernelMemoryManager = createKernelMemoryManager(HEAP_START, HEAP_SIZE);
 
+	initProcesses();
+    initScheduler();
+
+	createProcess((ProcessEntry) sampleCodeModuleAddress, 0, NULL, "sh", DEFAULT_PRIORITY, 1);
+
     timer_init();
     load_idt();
 
-    ((EntryPoint) sampleCodeModuleAddress)();
+    //((EntryPoint) sampleCodeModuleAddress)();
 
-    while (1);
+    while (1){
+		_hlt();
+	};
 
     return 0;
 }
