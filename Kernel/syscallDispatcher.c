@@ -54,6 +54,42 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
             memoryStatus(kernelMemoryManager, (MemoryStatus *) arg1);
             return 0;
         
+        case SYS_CREATE_PROCESS: 
+            return (uint64_t) createProcess((ProcessEntry) arg1, arg2, (char **) arg3, (const char *) arg4, DEFAULT_PRIORITY, (uint8_t) arg5);
+
+        case SYS_EXIT:
+            exitProcess((int64_t) arg1);
+            return 0;
+
+        case SYS_GETPID:
+            return (uint64_t) getPid();
+
+        case SYS_KILL:
+            return (uint64_t) killProcess((pid_t) arg1);
+
+        case SYS_BLOCK:
+            return (uint64_t) blockProcess((pid_t) arg1);
+        
+        case SYS_UNBLOCK: 
+            return (uint64_t) unblockProcess((pid_t) arg1);
+
+        case SYS_NICE:
+            return (uint64_t) setPriority((pid_t) arg1, (uint8_t) arg2);
+
+        case SYS_YIELD:
+            yield();
+            return 0;
+
+        case SYS_WAITPID:
+            return (uint64_t) waitPid((pid_t) arg1);
+
+        case SYS_WAIT_CHILDREN:
+            waitChildren();
+            return 0;
+
+        case SYS_PS:
+            return getProcessList((ProcessInfo *) arg1, arg2);
+
         default:
             return 0;
     }

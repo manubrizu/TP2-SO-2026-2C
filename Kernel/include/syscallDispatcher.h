@@ -6,6 +6,8 @@
 #include <terminal.h>
 #include <time.h>
 #include <MemoryManager.h>
+#include <process.h>
+#include <scheduler.h>
 
 #define SYS_READ                0
 #define SYS_WRITE               1
@@ -17,6 +19,17 @@
 #define SYS_MALLOC              7
 #define SYS_FREE                8
 #define SYS_MEM_STATUS          9
+#define SYS_CREATE_PROCESS      10
+#define SYS_EXIT                11
+#define SYS_GETPID              12
+#define SYS_KILL                13
+#define SYS_BLOCK               14
+#define SYS_UNBLOCK             15
+#define SYS_NICE                16
+#define SYS_YIELD               17
+#define SYS_WAITPID             18
+#define SYS_WAIT_CHILDREN       19
+#define SYS_PS                  20
 
 uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
                            uint64_t arg4, uint64_t arg5, uint64_t sysID);
