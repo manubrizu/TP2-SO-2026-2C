@@ -2,6 +2,7 @@
 #include <MemoryManager.h>
 #include <process.h>
 #include <scheduler.h>
+#include <interrupts.h>
 
 #define KERNEL_CS 0x08 //verificar con gdb
 #define KERNEL_SS 0x00 //verificar, puede llegar a ser nulo
@@ -24,6 +25,10 @@ static uint64_t buildInitialStack(void * stackBase, ProcessEntry entry, uint64_t
 static void processTrampoline(ProcessEntry entry, uint64_t argc, char **argv);
 static pid_t findFreePid();
 static void freeProcess(PCB *pcb);
+static void terminateProcess(PCB *pcb, int64_t returnValue);
+static void orphanChildren(PCB *pcb);
+static void wakeParent(PCB *child);
+static void reapOrphanZombies();
 
 void initProcesses(){
     for(int i = 0; i < MAX_PROCESSES; i++){
@@ -35,6 +40,8 @@ pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char *
     if(entry == NULL || priority > HIGHEST_PRIORITY){
         return NO_PID;
     }
+
+    reapOrphanZombies();
 
     pid_t pid = findFreePid();
     if(pid == NO_PID){
@@ -68,7 +75,7 @@ pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char *
     pcb->foreground = foreground;
     pcb->argc = argc;
     pcb->returnValue = 0;
-    pcb->waitingForChildren = 0;
+    pcb->waitingFor = NO_PID;
     pcb->rsp = buildInitialStack(pcb->stackBase, entry, argc, pcb->argv);
 
     processes[pid] = pcb;
@@ -78,14 +85,8 @@ pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char *
 }
 
 void exitProcess(int64_t returnValue){
-    PCB *current = getCurrentProcess();
-
-    current->returnValue = returnValue;
-    current->state = ZOMBIE;
-
-    //La liberacion de memoria la hace el padre al hacer waitPid
-
-    //TODO: desbloquear al padre si esta esperando
+    _cli();
+    terminateProcess(getCurrentProcess(), returnValue); //La liberacion de memoria la hace el padre al hacer waitPid
     yield();
 }
 
@@ -99,6 +100,108 @@ PCB *getProcess(pid_t pid){
         return NULL;
     }
     return processes[pid];
+}
+
+int64_t killProcess(pid_t pid){
+    PCB *pcb = getProcess(pid);
+    if(pcb == NULL || pid == IDLE_PID || pcb->state == ZOMBIE){
+        return -1;
+    }
+
+    int isCurrent = (pcb == getCurrentProcess());
+    terminateProcess(pcb, KILLED_RETURN);
+
+    if(isCurrent){
+        yield();  //se mata a si mismo (no vuelve)
+    }
+    return 0;
+}
+
+int64_t blockProcess(pid_t pid){
+    PCB *pcb = getProcess(pid);
+    if(pcb == NULL || pid == IDLE_PID || pcb->state == ZOMBIE){
+        return -1;
+    }
+
+    pcb->state = BLOCKED;
+    if(pcb == getCurrentProcess()){
+        yield();
+    }
+    return 0;
+}
+
+int64_t unblockProcess(pid_t pid){
+    PCB *pcb = getProcess(pid);
+    if(pcb == NULL || pcb->state == ZOMBIE){
+        return -1;
+    }
+
+    if(pcb->state == BLOCKED){
+        pcb->state = READY;
+    }
+
+    return 0;
+}
+
+int64_t setPriority(pid_t pid, uint8_t priority){
+    PCB *pcb = getProcess(pid);
+    if(pcb == NULL || pcb->state == ZOMBIE || priority > HIGHEST_PRIORITY){
+        return -1;
+    }
+
+    pcb->priority = priority;
+    return 0;
+}
+
+int64_t waitPid(pid_t pid){
+    PCB *self = getCurrentProcess();
+    PCB *child = getProcess(pid);
+    if(child == NULL || child->parentPid != self->pid){
+        return -1;
+    }
+
+    while(child->state != ZOMBIE){
+        self->waitingFor = pid;
+        self->state = BLOCKED;
+        yield();
+    }
+    self->waitingFor = NO_PID;
+
+    int64_t returnValue = child->returnValue;
+    freeProcess(child);
+    return returnValue;
+}
+
+void waitChildren(){
+    PCB *self = getCurrentProcess();
+    for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
+        PCB *pcb = getProcess(pid);
+        if(pcb != NULL && pcb->parentPid == self->pid){
+            waitPid(pid);
+        }
+    }
+}
+
+uint64_t getProcessList(ProcessInfo *buffer, uint64_t maxCount){
+    uint64_t count = 0;
+    for(pid_t pid = 0; pid < MAX_PROCESSES && count < maxCount; pid++){
+        PCB *pcb = processes[pid];
+        if(pcb == NULL){
+            continue;
+        }
+
+        ProcessInfo *info = &buffer[count++];
+        info->pid = pcb->pid;
+        info->parentPid = pcb->parentPid;
+        strCopy(info->name, pcb->name, MAX_NAME_LENGTH);
+        info->state = pcb->state;
+        info->priority = pcb->priority;
+        info->foreground = pcb->foreground;
+        
+        info->stackPointer = pcb->rsp;
+        info->basePointer = ((StackFrame *) pcb->rsp)->rbp;
+    }
+    return count;
 }
 
 //FUNCIONES PRIVADAS
@@ -170,4 +273,50 @@ static void freeArguments(uint64_t argc, char **argv){
         freeMemory(kernelMemoryManager, argv[i]);
     }
     freeMemory(kernelMemoryManager, argv);
+}
+
+static void terminateProcess(PCB *pcb, int64_t returnValue){
+    pcb->returnValue = returnValue;
+    pcb->state = ZOMBIE;
+    orphanChildren(pcb);
+
+    if(pcb->parentPid == NO_PID){
+        //Nadie espera al proceso. Si no es el actual, se libera. Si es el actual, lo libera reapOrphanZombies
+        if(pcb != getCurrentProcess()){
+            freeProcess(pcb);
+        }
+    }
+    else {
+        wakeParent(pcb);
+    }
+}
+
+static void orphanChildren(PCB *pcb){
+    for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
+        PCB *child = processes[pid];
+        if(child == NULL || child->parentPid != pcb->pid){
+            continue;
+        }
+        child->parentPid = NO_PID;
+        if(child->state == ZOMBIE){
+            freeProcess(child);
+        }
+    }
+}
+
+static void wakeParent(PCB *child){
+    PCB *parent = getProcess(child->parentPid);
+    if(parent != NULL && parent->state == BLOCKED && parent->waitingFor == child->pid){
+        parent->state = READY;
+    }
+}
+
+static void reapOrphanZombies(){
+    PCB *current = getCurrentProcess();
+    for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
+        PCB *pcb = processes[pid];
+        if(pcb != NULL && pcb != current && pcb->state == ZOMBIE && pcb->parentPid == NO_PID){
+            freeProcess(pcb);
+        }
+    }
 }
