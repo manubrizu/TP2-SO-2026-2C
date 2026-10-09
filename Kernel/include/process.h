@@ -13,6 +13,8 @@
 #define HIGHEST_PRIORITY 2
 
 #define NO_PID (-1)
+#define IDLE_PID    0
+#define KILLED_RETURN (-1)
 
 typedef int64_t pid_t;
 
@@ -44,7 +46,7 @@ typedef struct PCB{
     char **argv;
 
     int64_t returnValue;
-    uint8_t waitingForChildren;
+    pid_t waitingFor;
 } PCB;
 
 //Snapshot para el ps
