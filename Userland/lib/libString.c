@@ -61,3 +61,18 @@ void intToStr(uint64_t num, char *str) {
 int absInt(int x) {
     return x < 0 ? -x : x;
 }
+
+int parseUint(const char *str, uint64_t *out) {
+    if (str == 0 || *str == 0) {
+        return 0;
+    }
+    uint64_t value = 0;
+    for (; *str != 0; str++) {
+        if (*str < '0' || *str > '9') {
+            return 0;
+        }
+        value = value * 10 + (uint64_t) (*str - '0');
+    }
+    *out = value;
+    return 1;
+}

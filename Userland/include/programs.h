@@ -25,6 +25,11 @@ const Program *getPrograms(uint64_t *count);
 uint64_t help(uint64_t argc, char *argv[]);
 uint64_t clear(uint64_t argc, char *argv[]);
 uint64_t mem(uint64_t argc, char *argv[]);
+uint64_t ps(uint64_t argc, char *argv[]);
+uint64_t loop(uint64_t argc, char *argv[]);
+uint64_t kill(uint64_t argc, char *argv[]);
+uint64_t nice(uint64_t argc, char *argv[]);
+uint64_t block(uint64_t argc, char *argv[]);
 uint64_t divzero(uint64_t argc, char *argv[]);
 uint64_t invalidopcode(uint64_t argc, char *argv[]);
 
