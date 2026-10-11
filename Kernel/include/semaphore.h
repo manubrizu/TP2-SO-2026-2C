@@ -1,0 +1,19 @@
+#ifndef SEMAPHORE_H
+#define SEMAPHORE_H
+
+#include <stdint.h>
+#include <process.h>
+
+#define MAX_SEMAPHORES 64
+#define MAX_SEM_NAME   32
+
+// Todas devuelven 0 si salió bien y -1 si hubo error
+int64_t semOpen(const char *name, uint64_t initialValue);
+int64_t semWait(const char *name);
+int64_t semPost(const char *name);
+int64_t semClose(const char *name);
+
+// La llama terminateProcess para sacar de la cola a un proceso que muere bloqueado
+void semRemoveWaiter(PCB *pcb);
+
+#endif
