@@ -10,6 +10,18 @@ GLOBAL sys_get_msec
 GLOBAL sys_malloc
 GLOBAL sys_free
 GLOBAL sys_mem_status
+GLOBAL sys_create_process
+GLOBAL sys_exit
+GLOBAL sys_getpid
+GLOBAL sys_kill
+GLOBAL sys_block
+GLOBAL sys_unblock
+GLOBAL sys_nice
+GLOBAL sys_yield
+GLOBAL sys_waitpid
+GLOBAL sys_wait_children
+GLOBAL sys_ps
+GLOBAL sys_reap_child
 
 sys_read:
     mov rax, 0
@@ -58,5 +70,65 @@ sys_free:
 
 sys_mem_status:
     mov rax, 9
+    int 80h
+    ret
+
+sys_create_process:
+    mov rax, 10
+    int 80h
+    ret
+
+sys_exit:
+    mov rax, 11
+    int 80h
+    ret
+
+sys_getpid:
+    mov rax, 12
+    int 80h
+    ret
+
+sys_kill:
+    mov rax, 13
+    int 80h
+    ret
+
+sys_block:
+    mov rax, 14
+    int 80h
+    ret
+
+sys_unblock:
+    mov rax, 15
+    int 80h
+    ret
+
+sys_nice:
+    mov rax, 16
+    int 80h
+    ret
+
+sys_yield:
+    mov rax, 17
+    int 80h
+    ret
+
+sys_waitpid:
+    mov rax, 18
+    int 80h
+    ret
+
+sys_wait_children:
+    mov rax, 19
+    int 80h
+    ret
+
+sys_ps:
+    mov rax, 20
+    int 80h
+    ret
+
+sys_reap_child:
+    mov rax, 21
     int 80h
     ret

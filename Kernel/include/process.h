@@ -83,4 +83,7 @@ void waitChildren();
 int64_t waitPid(pid_t pid);
 uint64_t getProcessList(ProcessInfo *buffer, uint64_t maxCount);
 
+//Libera hijo zombie cualquiera sin bloquear
+pid_t reapZombieChild();
+
 #endif

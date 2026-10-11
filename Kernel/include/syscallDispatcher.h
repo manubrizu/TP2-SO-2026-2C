@@ -30,6 +30,7 @@
 #define SYS_WAITPID             18
 #define SYS_WAIT_CHILDREN       19
 #define SYS_PS                  20
+#define SYS_REAP_CHILD          21
 
 uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
                            uint64_t arg4, uint64_t arg5, uint64_t sysID);

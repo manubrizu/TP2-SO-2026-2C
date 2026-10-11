@@ -1,86 +1,66 @@
 #include <shell.h>
 #include <syscalls.h>
+#include <programs.h>
 
-static void cmdHelp(void);
-static void cmdClear(void);
-static void cmdDivZero(void);
-static void cmdInvalidOpcode(void);
-static void cmdMem(void);
+#define MAX_ARGS 16
 
-static const CMD commands[] = {
-    { "help",          cmdHelp          },
-    { "clear",         cmdClear         },
-    { "mem",           cmdMem           },
-    { "divzero",       cmdDivZero       },
-    { "invalidopcode", cmdInvalidOpcode }
-};
 
-static void cmdHelp(void) {
-    printf("Available commands:\n");
-
-    for (uint64_t i = 0; i < CMD_SIZE; i++) {
-        printf(" - ");
-        printf(commands[i].name);
-        putChar('\n');
-    }
-}
-
-static void cmdClear(void) {
-    clearScreen();
-}
-
-static void cmdDivZero(void) {
-    __asm__ volatile (
-        "mov $1, %%rax\n\t"
-        "xor %%rdx, %%rdx\n\t"
-        "xor %%rcx, %%rcx\n\t"
-        "div %%rcx\n\t"
-        : : : "rax", "rcx", "rdx"
-    );
-}
-
-static void cmdInvalidOpcode(void) {
-    __asm__ volatile ("ud2");
-}
-
-static void cmdMem(void) {
-    MemStatus st;
-    sys_mem_status(&st);
-
-    printf("Total:        %u KB\n", (unsigned) (st.total / 1024));
-    printf("Ocupada:      %u KB\n", (unsigned) (st.used  / 1024));
-    printf("Libre:        %u KB\n", (unsigned) (st.free  / 1024));
-    printf("Mayor hueco:  %u KB\n", (unsigned) (st.largestFree / 1024));
-    printf("Bloques:      %u ocupados / %u libres\n",
-           (unsigned) st.usedBlocks, (unsigned) st.freeBlocks);
-    printf("Overhead:     %u bytes\n", (unsigned) st.overhead);
-}
-
-static commandFunction findCommand(const char * command) {
-    for (uint64_t i = 0; i < CMD_SIZE; i++) {
-        if (strcmp(command, commands[i].name) == 0) {
-            return commands[i].function;
+static uint64_t parseArgs(char *line, char *argv[], uint64_t maxArgs){
+    uint64_t argc = 0;
+    while(*line != 0 && argc < MAX_ARGS){
+        while(*line == ' '){
+            *line++ = 0;
+        }
+        if(*line == 0){
+            break;
+        }
+        argv[argc++] = line;
+        while(*line != 0 && *line != ' '){
+            line++;
         }
     }
-
-    return 0;
+    return argc;
 }
 
-static void executeCommand(const char * command) {
-    if (command[0] == 0) {
+static void executeCommand(char *line) {
+    char *argv[MAX_ARGS];
+        
+    uint64_t argc = parseArgs(line, argv, MAX_ARGS);
+    if(argc == 0){
         return;
     }
 
-    commandFunction function = findCommand(command);
+    int background = (strcmp((argv[argc - 1]), "&") == 0);
+    if(background){
+        argc--;
+    }
 
-    if (function != 0) {
-        function();
+    const Program *program = findProgram(argv[0]);
+    if(program == NULL || program->category == PROGRAM_HIDDEN){
+        printf("command not found: %s\n", argv[0]);
+        return;   
+    }
+
+    int64_t pid = sys_create_process(program->entry, argc - 1, &argv[1], argv[0], !background);
+    
+    if(pid < 0){
+        printf("No se pudo crear el proceso\n");
         return;
     }
 
-    printf("command not found: ");
-    printf(command);
-    putChar('\n');
+    if(background){
+        printf("[%d]\n", (int) pid);
+    }
+    else{
+        sys_waitpid(pid);
+    }
+}
+
+static void reapBackground(void){
+    int64_t pid;
+    while((pid = sys_reap_child()) != -1){
+        printf("[%d] terminado\n", (int) pid);
+    }
 }
 
 void shellStart(void) {
@@ -91,6 +71,7 @@ void shellStart(void) {
     printf("Type 'help' for available commands.\n\n");
 
     while (1) {
+        reapBackground();
         printf(PROMPT);
         readLine(command, MAX_COMMAND_LENGTH);
         executeCommand(command);

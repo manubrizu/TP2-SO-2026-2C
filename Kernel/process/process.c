@@ -172,6 +172,18 @@ int64_t waitPid(pid_t pid){
     return returnValue;
 }
 
+pid_t reapZombieChild(){
+    PCB *self = getCurrentProcess();
+    for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
+        PCB *pcb = processes[pid];
+        if(pcb != NULL && pcb->parentPid == self->pid && pcb->state == ZOMBIE){
+            freeProcess(pcb);
+            return pid;
+        }
+    }   
+    return NO_PID;
+}
+
 void waitChildren(){
     PCB *self = getCurrentProcess();
     for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
