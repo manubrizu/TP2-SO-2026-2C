@@ -15,6 +15,8 @@ void _exception6Handler(void);
 
 void _syscallHandler(void);
 
+void _yieldHandler(void);
+
 void _forceSwitch(void);
 
 void _cli(void);
