@@ -26,9 +26,9 @@ static uint64_t zeroToMaxEntry(uint64_t argc, char *argv[]){
 }
 
 static const Program programs[] = {
-    //{ "help",           help,               PROGRAM_COMMAND,    "help" },
-    //{ "clear",          clear,              PROGRAM_COMMAND,    "clear" },
-    //{ "mem",            mem,                PROGRAM_COMMAND,    "mem" },
+    { "help",           help,               PROGRAM_COMMAND,    "help" },
+    { "clear",          clear,              PROGRAM_COMMAND,    "clear" },
+    { "mem",            mem,                PROGRAM_COMMAND,    "mem" },
     //{ "ps",             ps,                 PROGRAM_COMMAND,    "ps" },
     //{ "loop",           loop,               PROGRAM_COMMAND,    "loop [ms]" },
     //{ "kill",           kill,               PROGRAM_COMMAND,    "kill <pid>" },
@@ -38,8 +38,8 @@ static const Program programs[] = {
     //{ "wc",             wc,                 PROGRAM_COMMAND,    "wc" },
     //{ "filter",         filter,             PROGRAM_COMMAND,    "filter" },
     //{ "mvar",           mvar,               PROGRAM_COMMAND,    "mvar <escritores> <lectores>" },
-    //{ "divzero",        divzero,            PROGRAM_COMMAND,    "divzero" },
-    //{ "invalidopcode",  invalidopcode,      PROGRAM_COMMAND,    "invalidopcode" },
+    { "divzero",        divzero,            PROGRAM_COMMAND,    "divzero" },
+    { "invalidopcode",  invalidopcode,      PROGRAM_COMMAND,    "invalidopcode" },
 
 
     { "test_mm",        test_mm,            PROGRAM_TEST,       "test_mm <max_memory>" },

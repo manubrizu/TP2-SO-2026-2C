@@ -84,7 +84,7 @@ SECTION .text
     mov rdi, %1 ; pasaje de parametro
 	call exceptionDispatcher
 
-    mov qword [rsp + 15*8], 0x400000
+    ;mov qword [rsp + 15*8], 0x400000
 
     popState
     iretq

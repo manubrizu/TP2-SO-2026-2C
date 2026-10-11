@@ -1,11 +1,7 @@
 #include <exceptions.h>
-
-static void clearKeyboardBuffer(void) {
-    while (keyboardReadChar() != 0);
-}
+#include <process.h>
 
 void exceptionDispatcher(uint64_t exception) {
-    terminalClear();
 
     terminalWrite("KERNEL EXCEPTION\n");
     terminalWrite("----------------\n");
@@ -22,14 +18,5 @@ void exceptionDispatcher(uint64_t exception) {
 
     printRegisters(&exceptionRegs);
 
-    terminalPutChar('\n');
-    terminalWrite("Press q to return to shell.\n");
-
-    clearKeyboardBuffer();
-
-    _sti();
-
-    while (keyboardGetChar() != 'q');
-
-    terminalClear();
+    killProcess(getPid());
 }
