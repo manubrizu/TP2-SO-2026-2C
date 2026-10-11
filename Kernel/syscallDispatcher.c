@@ -65,9 +65,15 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
             return (uint64_t) getPid();
 
         case SYS_KILL:
+            if ((pid_t) arg1 == SHELL_PID) {
+                return (uint64_t) -1;
+            }
             return (uint64_t) killProcess((pid_t) arg1);
 
         case SYS_BLOCK:
+            if ((pid_t) arg1 == SHELL_PID) {
+                return (uint64_t) -1;
+            }
             return (uint64_t) blockProcess((pid_t) arg1);
         
         case SYS_UNBLOCK: 

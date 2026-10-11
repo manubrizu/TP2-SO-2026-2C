@@ -14,6 +14,7 @@
 
 #define NO_PID (-1)
 #define IDLE_PID    0
+#define SHELL_PID   1
 #define KILLED_RETURN (-1)
 
 typedef int64_t pid_t;
