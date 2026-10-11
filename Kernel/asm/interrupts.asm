@@ -13,6 +13,8 @@ GLOBAL _exception6Handler
 
 GLOBAL _syscallHandler
 
+GLOBAL _yieldHandler
+
 GLOBAL _forceSwitch
 
 EXTERN irqDispatcher
@@ -171,8 +173,19 @@ _irq00Handler:
     popState
     iretq
 
-_forceSwitch:  ;llama al timer interrupt
-    int 20h
+; INT 81h: cambio de contexto voluntario, sin timer ni EOI
+_yieldHandler:
+    pushState
+
+    mov rdi, rsp
+    call schedule
+    mov rsp, rax
+
+    popState
+    iretq
+
+_forceSwitch:
+    int 81h
     ret
 
 ; Keyboard
