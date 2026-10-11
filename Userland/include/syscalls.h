@@ -24,6 +24,7 @@
 #define SYS_WAITPID             18
 #define SYS_WAIT_CHILDREN       19
 #define SYS_PS                  20
+#define SYS_REAP_CHILD          21
 
 #define MAX_NAME_LENGTH 32
 typedef struct {
@@ -70,5 +71,6 @@ void     sys_yield(void);
 int64_t  sys_waitpid(int64_t pid);
 void     sys_wait_children(void);
 uint64_t sys_ps(ProcessInfo *buffer, uint64_t maxCount);
+int64_t  sys_reap_child(void);
 
 #endif

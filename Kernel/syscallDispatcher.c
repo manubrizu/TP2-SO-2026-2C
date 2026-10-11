@@ -90,6 +90,9 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
         case SYS_PS:
             return getProcessList((ProcessInfo *) arg1, arg2);
 
+        case SYS_REAP_CHILD:
+            return (uint64_t) reapZombieChild();
+        
         default:
             return 0;
     }

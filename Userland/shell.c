@@ -56,6 +56,13 @@ static void executeCommand(char *line) {
     }
 }
 
+static void reapBackground(void){
+    int64_t pid;
+    while((pid = sys_reap_child()) != -1){
+        printf("[%d] terminado\n", (int) pid);
+    }
+}
+
 void shellStart(void) {
     char command[MAX_COMMAND_LENGTH];
 
@@ -64,6 +71,7 @@ void shellStart(void) {
     printf("Type 'help' for available commands.\n\n");
 
     while (1) {
+        reapBackground();
         printf(PROMPT);
         readLine(command, MAX_COMMAND_LENGTH);
         executeCommand(command);

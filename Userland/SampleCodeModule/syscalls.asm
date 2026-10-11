@@ -21,6 +21,7 @@ GLOBAL sys_yield
 GLOBAL sys_waitpid
 GLOBAL sys_wait_children
 GLOBAL sys_ps
+GLOBAL sys_reap_child
 
 sys_read:
     mov rax, 0
@@ -124,5 +125,10 @@ sys_wait_children:
 
 sys_ps:
     mov rax, 20
+    int 80h
+    ret
+
+sys_reap_child:
+    mov rax, 21
     int 80h
     ret
