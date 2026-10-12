@@ -48,6 +48,9 @@ typedef struct PCB{
 
     int64_t returnValue;
     pid_t waitingFor;
+
+    int64_t waitingSemaphore;   //índice del semáforo, -1 si no corresponde
+    int8_t waitSemaphoreResult; //0: pendiente, 1: concedido, -1: cancelado
 } PCB;
 
 //Snapshot para el ps

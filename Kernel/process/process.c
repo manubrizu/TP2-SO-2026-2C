@@ -77,7 +77,8 @@ pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char *
     pcb->returnValue = 0;
     pcb->waitingFor = NO_PID;
     pcb->rsp = buildInitialStack(pcb->stackBase, entry, argc, pcb->argv);
-
+    pcb->waitingSemaphore = -1;
+    pcb->waitSemaphoreResult = 0;
     processes[pid] = pcb;
     //schedulerAdd(pcb); //TODO: scheduler
 
@@ -289,6 +290,7 @@ static void freeArguments(uint64_t argc, char **argv){
 
 static void terminateProcess(PCB *pcb, int64_t returnValue){
     pcb->returnValue = returnValue;
+    semRemoveWaiter(pcb);
     pcb->state = ZOMBIE;
     orphanChildren(pcb);
 
