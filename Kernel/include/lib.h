@@ -15,4 +15,6 @@ uint64_t strLength(const char *str);
 void strCopy(char *dest, const char *src, uint64_t maxLength);
 int32_t strCompare(const char *s1, const char *s2);
 
+uint32_t _xchg(volatile uint32_t *address, uint32_t value);
+
 #endif

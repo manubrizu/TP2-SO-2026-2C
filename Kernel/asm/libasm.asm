@@ -1,6 +1,7 @@
 GLOBAL cpuVendor
 GLOBAL inb
 GLOBAL outb
+GLOBAL _xchg
 
 section .text
 
@@ -38,3 +39,8 @@ cpuVendor:
 	mov rsp, rbp
 	pop rbp
 	ret
+
+_xchg: 			; cambia el valor de una variable y devuelve el valor que tenía antes de forma atómica
+    mov eax, esi
+    xchg eax, [rdi]
+    ret
