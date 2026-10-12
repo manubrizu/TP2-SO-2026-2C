@@ -3,6 +3,7 @@
 #include <process.h>
 #include <scheduler.h>
 #include <interrupts.h>
+#include "../include/semaphore.h"
 
 #define KERNEL_CS 0x08 //verificar con gdb
 #define KERNEL_SS 0x00 //verificar, puede llegar a ser nulo
@@ -289,8 +290,9 @@ static void freeArguments(uint64_t argc, char **argv){
 }
 
 static void terminateProcess(PCB *pcb, int64_t returnValue){
-    pcb->returnValue = returnValue;
     semRemoveWaiter(pcb);
+    semCloseAll(pcb);
+    pcb->returnValue = returnValue;
     pcb->state = ZOMBIE;
     orphanChildren(pcb);
 
