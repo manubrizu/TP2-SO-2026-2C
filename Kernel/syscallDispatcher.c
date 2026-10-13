@@ -4,13 +4,11 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
                            uint64_t arg4, uint64_t arg5, uint64_t sysID) {
     switch (sysID) {
         case SYS_READ: {
-            char c = keyboardReadChar();
-
-            if (c == 0 || arg3 == 0) {
+            if (arg3 == 0) {
                 return 0;
             }
 
-            ((char *) arg2)[0] = c;
+            ((char *) arg2)[0] = keyboardRead();
             return 1;
         }
 

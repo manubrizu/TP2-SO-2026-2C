@@ -40,13 +40,14 @@ void putChar(char c) {
     sys_write(1, &c, 1);
 }
 
-char getChar() {
+int getChar() {
     char c;
 
-    while (sys_read(0, &c, 1) == 0) {
+    if(sys_read(0, &c, 1) <= 0){
+        return EOF;
     }
 
-    return c;
+    return (unsigned char) c;
 }
 
 int tryGetChar(char * c) {
@@ -78,7 +79,7 @@ void readLine(char * buffer, int maxLength) {
     while (1) {
         char c = getChar();
 
-        if (c == '\n' || c == '\r') {
+        if (c == EOF || c == '\n' || c == '\r') {
             putChar('\n');
             buffer[index] = 0;
             return;

@@ -7,9 +7,11 @@
 #include <stddef.h>
 #include <libString.h>
 
+#define EOF (-1)
+
 int printf(const char *fmt, ...);
 void putChar(char c);
-char getChar();
+int getChar(void);
 int tryGetChar(char * c);
 void clearScreen();
 void backspace();

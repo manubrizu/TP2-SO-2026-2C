@@ -10,8 +10,6 @@
 #define RIGHT_SHIFT_SCAN 0x36
 
 void keyboardHandler(void);
-uint8_t keyboardHasData(void);
-char keyboardGetChar(void);
-char keyboardReadChar(void);
+char keyboardRead(void);
 
 #endif

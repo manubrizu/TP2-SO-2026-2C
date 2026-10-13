@@ -1,4 +1,6 @@
 #include <keyboard.h>
+#include <process.h>
+#include <scheduler.h>
 
 static volatile char keyboardBuffer[BUFFER_SIZE];
 static volatile uint64_t readIndex = 0;
@@ -148,6 +150,9 @@ const char scan_code_to_ascii_shift_table[128] = {
 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0
 };
 
+//PID del proceso bloqueado leyendo en read
+static pid_t waitingReader = NO_PID;
+
 static void keyboardBufferPush(char c) {
     if (c == 0) {
         return;
@@ -161,13 +166,18 @@ static void keyboardBufferPush(char c) {
 
     keyboardBuffer[writeIndex] = c;
     writeIndex = nextWriteIndex;
+
+    PCB *reader = getProcess(waitingReader);
+    if(reader != NULL && reader->state == BLOCKED){
+        reader->state = READY;
+    }
 }
 
-uint8_t keyboardHasData() {
+static uint8_t keyboardHasData() {
     return readIndex != writeIndex;
 }
 
-char keyboardReadChar() {
+static char keyboardReadChar() {
     if (!keyboardHasData()) {
         return 0;
     }
@@ -178,10 +188,16 @@ char keyboardReadChar() {
     return c;
 }
 
-char keyboardGetChar() {
-    while (!keyboardHasData()) {
+char keyboardRead(void){
+    PCB *self = getCurrentProcess();
+
+    while(!keyboardHasData()){
+        waitingReader = self->pid;
+        self->state = BLOCKED;
+        yield();
     }
 
+    waitingReader = NO_PID;
     return keyboardReadChar();
 }
 
