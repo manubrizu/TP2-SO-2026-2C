@@ -77,7 +77,6 @@ pid_t getPid();
 
 PCB *getProcess(pid_t pid);
 
-//funciones mas heavy
 
 int64_t killProcess(pid_t pid);
 int64_t blockProcess(pid_t pid);
@@ -89,5 +88,7 @@ uint64_t getProcessList(ProcessInfo *buffer, uint64_t maxCount);
 
 //Libera hijo zombie cualquiera sin bloquear
 pid_t reapZombieChild();
+
+pid_t getForegroundPid();
 
 #endif

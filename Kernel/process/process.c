@@ -19,6 +19,7 @@ typedef struct StackFrame{
 
 //NULL = slot libre. Indice = pid
 static PCB *processes[MAX_PROCESSES];
+static pid_t foregroundPid = NO_PID;
 
 static char **copyArguments(uint64_t argc, char *argv[]);
 static void freeArguments(uint64_t argc, char **argv);
@@ -81,7 +82,10 @@ pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char *
     pcb->waitingSemaphore = -1;
     pcb->waitSemaphoreResult = 0;
     processes[pid] = pcb;
-    //schedulerAdd(pcb); //TODO: scheduler
+    //Solo el fg actual puede ceder el teclado
+    if(foreground && (parent == NULL || parent->pid == foregroundPid)){
+        foregroundPid = pid;
+    }
 
     return pid;
 }
@@ -210,12 +214,16 @@ uint64_t getProcessList(ProcessInfo *buffer, uint64_t maxCount){
         strCopy(info->name, pcb->name, MAX_NAME_LENGTH);
         info->state = pcb->state;
         info->priority = pcb->priority;
-        info->foreground = pcb->foreground;
+        info->foreground = (pcb->pid == foregroundPid);
         
         info->stackPointer = pcb->rsp;
         info->basePointer = ((StackFrame *) pcb->rsp)->rbp;
     }
     return count;
+}
+
+pid_t getForegroundPid(){
+    return foregroundPid;
 }
 
 //FUNCIONES PRIVADAS
@@ -290,6 +298,13 @@ static void freeArguments(uint64_t argc, char **argv){
 }
 
 static void terminateProcess(PCB *pcb, int64_t returnValue){
+
+    //Si muere el fg el teclado vuelve al padre (o shell)
+    if(pcb->pid == foregroundPid){
+        PCB *parent = getProcess(pcb->parentPid);
+        foregroundPid = (parent != NULL) ? parent->pid : SHELL_PID;
+    }
+
     semRemoveWaiter(pcb);
     semCloseAll(pcb);
     pcb->returnValue = returnValue;

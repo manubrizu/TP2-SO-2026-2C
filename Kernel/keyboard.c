@@ -1,12 +1,16 @@
 #include <keyboard.h>
 #include <process.h>
 #include <scheduler.h>
+#include <terminal.h>
 
 static volatile char keyboardBuffer[BUFFER_SIZE];
 static volatile uint64_t readIndex = 0;
 static volatile uint64_t writeIndex = 0;
 
 static int shift_pressed = 0;
+static int ctrl_pressed = 0;
+
+static volatile pid_t pendingKill = NO_PID;
 
 const char scan_code_to_ascii_table[128] = {
   /* SCAN: 0x00 */ 0,
@@ -211,6 +215,10 @@ void keyboardHandler(void) {
             shift_pressed = 0;
         }
 
+        if(releasedScancode == CTRL_SCAN){
+            ctrl_pressed = 0;
+        }
+
         return;
     }
 
@@ -223,6 +231,21 @@ void keyboardHandler(void) {
         return;
     }
 
+    if(scancode == CTRL_SCAN){
+        ctrl_pressed = 1;
+        return;
+    }
+
+    if(ctrl_pressed){
+        if(scancode == C_SCAN){
+            pid_t fg = getForegroundPid();
+            if(fg != SHELL_PID && fg != NO_PID){
+                pendingKill = fg;
+            }
+        }
+        return;
+    }
+
     char asciiChar = 0;
 
     if (shift_pressed) {
@@ -232,4 +255,14 @@ void keyboardHandler(void) {
     }
 
     keyboardBufferPush(asciiChar);
+}
+
+void keyboardHandlePendingKill(void){
+    if(pendingKill == NO_PID){
+        return;
+    }
+    pid_t pid = pendingKill;
+    pendingKill = NO_PID;
+    terminalWrite("^C\n");
+    killProcess(pid);
 }
