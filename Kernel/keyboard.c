@@ -1,10 +1,16 @@
 #include <keyboard.h>
+#include <process.h>
+#include <scheduler.h>
+#include <terminal.h>
 
 static volatile char keyboardBuffer[BUFFER_SIZE];
 static volatile uint64_t readIndex = 0;
 static volatile uint64_t writeIndex = 0;
 
 static int shift_pressed = 0;
+static int ctrl_pressed = 0;
+
+static volatile pid_t pendingKill = NO_PID;
 
 const char scan_code_to_ascii_table[128] = {
   /* SCAN: 0x00 */ 0,
@@ -148,6 +154,9 @@ const char scan_code_to_ascii_shift_table[128] = {
 0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0
 };
 
+//PID del proceso bloqueado leyendo en read
+static pid_t waitingReader = NO_PID;
+
 static void keyboardBufferPush(char c) {
     if (c == 0) {
         return;
@@ -161,13 +170,18 @@ static void keyboardBufferPush(char c) {
 
     keyboardBuffer[writeIndex] = c;
     writeIndex = nextWriteIndex;
+
+    PCB *reader = getProcess(waitingReader);
+    if(reader != NULL && reader->state == BLOCKED){
+        reader->state = READY;
+    }
 }
 
-uint8_t keyboardHasData() {
+static uint8_t keyboardHasData() {
     return readIndex != writeIndex;
 }
 
-char keyboardReadChar() {
+static char keyboardReadChar() {
     if (!keyboardHasData()) {
         return 0;
     }
@@ -178,10 +192,16 @@ char keyboardReadChar() {
     return c;
 }
 
-char keyboardGetChar() {
-    while (!keyboardHasData()) {
+char keyboardRead(void){
+    PCB *self = getCurrentProcess();
+
+    while(!keyboardHasData()){
+        waitingReader = self->pid;
+        self->state = BLOCKED;
+        yield();
     }
 
+    waitingReader = NO_PID;
     return keyboardReadChar();
 }
 
@@ -193,6 +213,10 @@ void keyboardHandler(void) {
 
         if (releasedScancode == LEFT_SHIFT_SCAN || releasedScancode == RIGHT_SHIFT_SCAN) {
             shift_pressed = 0;
+        }
+
+        if(releasedScancode == CTRL_SCAN){
+            ctrl_pressed = 0;
         }
 
         return;
@@ -207,6 +231,21 @@ void keyboardHandler(void) {
         return;
     }
 
+    if(scancode == CTRL_SCAN){
+        ctrl_pressed = 1;
+        return;
+    }
+
+    if(ctrl_pressed){
+        if(scancode == C_SCAN){
+            pid_t fg = getForegroundPid();
+            if(fg != SHELL_PID && fg != NO_PID){
+                pendingKill = fg;
+            }
+        }
+        return;
+    }
+
     char asciiChar = 0;
 
     if (shift_pressed) {
@@ -216,4 +255,14 @@ void keyboardHandler(void) {
     }
 
     keyboardBufferPush(asciiChar);
+}
+
+void keyboardHandlePendingKill(void){
+    if(pendingKill == NO_PID){
+        return;
+    }
+    pid_t pid = pendingKill;
+    pendingKill = NO_PID;
+    terminalWrite("^C\n");
+    killProcess(pid);
 }

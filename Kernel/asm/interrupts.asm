@@ -26,6 +26,8 @@ EXTERN syscallDispatcher
 
 EXTERN schedule
 
+EXTERN keyboardHandlePendingKill
+
 SECTION .text
 
 %macro pushState 0
@@ -190,7 +192,19 @@ _forceSwitch:
 
 ; Keyboard
 _irq01Handler:
-	irqHandlerMaster 1
+	;irqHandlerMaster 1
+    pushState
+
+    mov rdi, 1
+    call irqDispatcher
+
+    mov al, 20h
+    out 20h, al
+
+    call keyboardHandlePendingKill
+
+    popState
+    iretq
 
 ;Zero Division Exception
 _exception0Handler:
