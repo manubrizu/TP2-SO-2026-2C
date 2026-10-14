@@ -35,7 +35,7 @@ static const Program programs[] = {
     { "nice",           nice,               PROGRAM_COMMAND,    "nice <pid> <0-2>" },
     { "block",          block,              PROGRAM_COMMAND,    "block <pid>" },
     { "cat",            cat,                PROGRAM_COMMAND,    "cat" },
-    //{ "wc",             wc,                 PROGRAM_COMMAND,    "wc" },
+    { "wc",             wc,                 PROGRAM_COMMAND,    "wc" },
     //{ "filter",         filter,             PROGRAM_COMMAND,    "filter" },
     //{ "mvar",           mvar,               PROGRAM_COMMAND,    "mvar <escritores> <lectores>" },
     { "divzero",        divzero,            PROGRAM_COMMAND,    "divzero" },
