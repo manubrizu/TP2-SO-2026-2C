@@ -22,6 +22,10 @@ GLOBAL sys_waitpid
 GLOBAL sys_wait_children
 GLOBAL sys_ps
 GLOBAL sys_reap_child
+GLOBAL sys_sem_open
+GLOBAL sys_sem_wait
+GLOBAL sys_sem_post
+GLOBAL sys_sem_close
 
 sys_read:
     mov rax, 0
@@ -130,5 +134,25 @@ sys_ps:
 
 sys_reap_child:
     mov rax, 21
+    int 80h
+    ret
+
+sys_sem_open:
+    mov rax, 22
+    int 80h
+    ret
+
+sys_sem_wait:
+    mov rax, 23
+    int 80h
+    ret
+
+sys_sem_post:
+    mov rax, 24
+    int 80h
+    ret
+
+sys_sem_close:
+    mov rax, 25
     int 80h
     ret
