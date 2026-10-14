@@ -97,6 +97,18 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
         case SYS_REAP_CHILD:
             return (uint64_t) reapZombieChild();
         
+        case SYS_SEM_OPEN:
+            return (uint64_t) semOpen((const char *) arg1, arg2);
+
+        case SYS_SEM_WAIT:
+            return (uint64_t) semWait((const char *) arg1);
+
+        case SYS_SEM_POST:
+            return (uint64_t) semPost((const char *) arg1);
+
+        case SYS_SEM_CLOSE:
+            return (uint64_t) semClose((const char *) arg1);
+        
         default:
             return 0;
     }

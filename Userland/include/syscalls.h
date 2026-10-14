@@ -25,6 +25,10 @@
 #define SYS_WAIT_CHILDREN       19
 #define SYS_PS                  20
 #define SYS_REAP_CHILD          21
+#define SYS_SEM_OPEN            22
+#define SYS_SEM_WAIT            23
+#define SYS_SEM_POST            24
+#define SYS_SEM_CLOSE           25
 
 #define MAX_NAME_LENGTH 32
 typedef struct {
@@ -72,5 +76,9 @@ int64_t  sys_waitpid(int64_t pid);
 void     sys_wait_children(void);
 uint64_t sys_ps(ProcessInfo *buffer, uint64_t maxCount);
 int64_t  sys_reap_child(void);
+int64_t  sys_sem_open(const char *name, uint64_t initialValue);
+int64_t  sys_sem_wait(const char *name);
+int64_t  sys_sem_post(const char *name);
+int64_t  sys_sem_close(const char *name);
 
 #endif

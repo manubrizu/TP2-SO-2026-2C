@@ -7,7 +7,8 @@
 #define EMPTY_SEM   "mvar_empty"
 #define FULL_SEM    "mvar_full"
 #define MAX_ACTORS  26          // una letra por escritor
-#define MAX_WAIT    50000000    // tope de la espera activa aleatoria
+#define MAX_WAIT_WRITER  1000000
+#define MAX_WAIT_READER  50000000
 
 static volatile char mvarValue = 0;
 
@@ -27,7 +28,7 @@ static uint64_t writer(uint64_t argc, char *argv[]) {
 
     char letter = (char) ('A' + id % MAX_ACTORS);
     while (1) {
-        bussy_wait(GetUniform(MAX_WAIT));
+        bussy_wait(GetUniform(MAX_WAIT_WRITER));   
         sys_sem_wait(EMPTY_SEM);
         mvarValue = letter;
         sys_sem_post(FULL_SEM);
@@ -46,7 +47,7 @@ static uint64_t reader(uint64_t argc, char *argv[]) {
     }
 
     while (1) {
-        bussy_wait(GetUniform(MAX_WAIT));
+        bussy_wait(GetUniform(MAX_WAIT_READER));   
         sys_sem_wait(FULL_SEM);
         char value = mvarValue;
         mvarValue = 0;

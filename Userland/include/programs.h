@@ -33,5 +33,6 @@ uint64_t block(uint64_t argc, char *argv[]);
 uint64_t divzero(uint64_t argc, char *argv[]);
 uint64_t invalidopcode(uint64_t argc, char *argv[]);
 uint64_t mvar(uint64_t argc, char *argv[]);
+uint64_t cat(uint64_t argc, char *argv[]);
 
 #endif
