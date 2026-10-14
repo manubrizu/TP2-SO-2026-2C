@@ -8,7 +8,12 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
                 return 0;
             }
 
-            ((char *) arg2)[0] = keyboardRead();
+            char c = keyboardRead();
+            if (c == KEYBOARD_EOF_MARKER) {
+                return 0;
+            }
+
+            ((char *) arg2)[0] = c;
             return 1;
         }
 

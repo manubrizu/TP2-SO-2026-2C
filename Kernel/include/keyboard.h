@@ -10,6 +10,8 @@
 #define RIGHT_SHIFT_SCAN 0x36
 #define CTRL_SCAN   0x1D
 #define C_SCAN      0x2E
+#define D_SCAN      0x20
+#define KEYBOARD_EOF_MARKER  0x04
 
 void keyboardHandler(void);
 char keyboardRead(void);

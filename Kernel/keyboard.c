@@ -237,12 +237,14 @@ void keyboardHandler(void) {
     }
 
     if(ctrl_pressed){
-        if(scancode == C_SCAN){
-            pid_t fg = getForegroundPid();
-            if(fg != SHELL_PID && fg != NO_PID){
+        pid_t fg = getForegroundPid();
+        if (fg != SHELL_PID && fg != NO_PID) {
+            if (scancode == C_SCAN) {
                 pendingKill = fg;
+            } else if (scancode == D_SCAN) {
+                keyboardBufferPush(KEYBOARD_EOF_MARKER);
             }
-        }
+        } 
         return;
     }
 
