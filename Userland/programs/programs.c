@@ -37,7 +37,7 @@ static const Program programs[] = {
     { "cat",            cat,                PROGRAM_COMMAND,    "cat" },
     //{ "wc",             wc,                 PROGRAM_COMMAND,    "wc" },
     //{ "filter",         filter,             PROGRAM_COMMAND,    "filter" },
-    //{ "mvar",           mvar,               PROGRAM_COMMAND,    "mvar <escritores> <lectores>" },
+    { "mvar",           mvar,               PROGRAM_COMMAND,    "mvar <escritores> <lectores>" },
     { "divzero",        divzero,            PROGRAM_COMMAND,    "divzero" },
     { "invalidopcode",  invalidopcode,      PROGRAM_COMMAND,    "invalidopcode" },
 
