@@ -45,7 +45,7 @@ static const Program programs[] = {
     { "test_mm",        test_mm,            PROGRAM_TEST,       "test_mm <max_memory>" },
     { "test_proc",      testProcEntry,      PROGRAM_TEST,       "test_proc <max_processes>" },
     { "test_prio",      test_prio,          PROGRAM_TEST,       "test_prio <max_value>" },
-    { "test_sync",      test_sync,          PROGRAM_TEST,       "test_sync <pairs> <n> <use_sem>" },
+    { "test_sync",      test_sync,          PROGRAM_TEST,       "test_sync <n> <use_sem>" },
     
     { "endless_loop",   endlessLoopEntry,   PROGRAM_HIDDEN,     NULL },
     { "zero_to_max",    zeroToMaxEntry,     PROGRAM_HIDDEN,     NULL },
