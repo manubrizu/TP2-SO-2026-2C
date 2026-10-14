@@ -9,6 +9,8 @@
 #include <process.h>
 #include <scheduler.h>
 
+#include "semaphore.h"
+
 #define SYS_READ                0
 #define SYS_WRITE               1
 #define SYS_CLEAR_SCREEN        2
@@ -31,6 +33,10 @@
 #define SYS_WAIT_CHILDREN       19
 #define SYS_PS                  20
 #define SYS_REAP_CHILD          21
+#define SYS_SEM_OPEN            22
+#define SYS_SEM_WAIT            23
+#define SYS_SEM_POST            24
+#define SYS_SEM_CLOSE           25
 
 uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
                            uint64_t arg4, uint64_t arg5, uint64_t sysID);

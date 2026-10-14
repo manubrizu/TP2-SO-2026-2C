@@ -32,19 +32,19 @@ int64_t my_unblock(uint64_t pid) {
 }
 
 int64_t my_sem_open(char *sem_id, uint64_t initialValue) {
-  return -1;
+  return sys_sem_open(sem_id, initialValue) == 0;   // 1 si salió bien, 0 si falló
 }
 
 int64_t my_sem_wait(char *sem_id) {
-  return -1;
+  return sys_sem_wait(sem_id);
 }
 
 int64_t my_sem_post(char *sem_id) {
-  return -1;
+  return sys_sem_post(sem_id);
 }
 
 int64_t my_sem_close(char *sem_id) {
-  return -1;
+  return sys_sem_close(sem_id);
 }
 
 int64_t my_yield() {
