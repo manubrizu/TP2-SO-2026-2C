@@ -47,11 +47,13 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
             return msec_elapsed();
 
         case SYS_MALLOC:
-            return (uint64_t) allocMemory(kernelMemoryManager, arg1);
+            //return (uint64_t) allocMemory(kernelMemoryManager, arg1);
+            return (uint64_t) userAlloc(getCurrentProcess(), arg1);
 
         case SYS_FREE:
-            freeMemory(kernelMemoryManager, (void *) arg1);   
-            return 0;
+            //freeMemory(kernelMemoryManager, (void *) arg1);   
+            //return 0;
+            return (uint64_t) userFree(getCurrentProcess(), (void *) arg1);
 
         case SYS_MEM_STATUS:
             memoryStatus(kernelMemoryManager, (MemoryStatus *) arg1);

@@ -3,6 +3,7 @@
 #include <process.h>
 #include <scheduler.h>
 #include <interrupts.h>
+#include <userMemory.h>
 #include "../include/semaphore.h"
 
 #define KERNEL_CS 0x08 //verificar con gdb
@@ -81,6 +82,7 @@ pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char *
     pcb->rsp = buildInitialStack(pcb->stackBase, entry, argc, pcb->argv);
     pcb->waitingSemaphore = -1;
     pcb->waitSemaphoreResult = 0;
+    pcb->allocations = NULL;
     processes[pid] = pcb;
     //Solo el fg actual puede ceder el teclado
     if(foreground && (parent == NULL || parent->pid == foregroundPid)){
@@ -309,6 +311,7 @@ static void terminateProcess(PCB *pcb, int64_t returnValue){
     semCloseAll(pcb);
     pcb->returnValue = returnValue;
     pcb->state = ZOMBIE;
+    userFreeAll(pcb);
     orphanChildren(pcb);
 
     if(pcb->parentPid == NO_PID){

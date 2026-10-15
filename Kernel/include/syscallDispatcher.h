@@ -8,6 +8,7 @@
 #include <MemoryManager.h>
 #include <process.h>
 #include <scheduler.h>
+#include <userMemory.h>
 
 #include "semaphore.h"
 
