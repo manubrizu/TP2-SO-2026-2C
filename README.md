@@ -117,6 +117,7 @@ Un ejemplo corto por requerimiento:
 - **Free list (propio):** lista ordenada por dirección, first fit, con coalescing al liberar. Ignora `free` de NULL, de punteros fuera del heap, desalineados o ya liberados.
 - **Buddy:** `TODO` describir y **citar la fuente** (preguntar al integrante que lo escribió).
 - Se elige en compilación (`make` o `make buddy`).
+- **Memoria de los procesos (`malloc`/`free` de userland):** pasa por una capa del kernel (`userMemory`) que está arriba del memory manager y funciona igual con los dos. Cada pedido reserva 32 bytes extra al principio para un nodo con el dueño, un número mágico y los enlaces de una lista doblemente enlazada por proceso. Al morir un proceso (por `exit`, `kill`, Ctrl+C o una excepción) se liberan todos sus bloques pendientes, sin esperar a que el padre haga `waitpid`. `free` rechaza punteros inválidos, ya liberados o de otro proceso. Lo que reserva el kernel para sí mismo (PCB, stacks, `argv`) no pasa por esta capa.
 - `TODO`: documentar que el heap está en una dirección fija y su tamaño depende de la memoria de QEMU.
 
 ### 3.4 Semáforos
@@ -147,11 +148,13 @@ Un ejemplo corto por requerimiento:
 
 ## 4. Limitaciones
 
-- Si se mata un proceso a mitad de un `malloc`, la memoria que tenía reservada no se libera (el kernel no asocia reservas a procesos).
 - Matar un proceso que tiene un permiso de semáforo tomado puede dejar a los demás bloqueados.
 - La salida de procesos en background se mezcla con lo que se tipea (una sola terminal).
 - Máximo de 64 procesos y 64 semáforos.
 - `mvar` admite hasta 26 escritores y 26 lectores.
+- Cada `malloc` ocupa 32 bytes más que lo pedido (el nodo de registro). Con el buddy, si el pedido es justo una potencia de 2, esos 32 bytes hacen que se reserve el doble (por ejemplo, `malloc(4096)` ocupa 8192).
+- La memoria de un `malloc` pertenece al proceso que la pidió: si se le pasa el puntero a otro proceso y el dueño muere, el puntero queda inválido.
+- `TODO` (pendiente): `mem` todavía cuenta los 32 bytes de cada nodo como memoria ocupada en lugar de overhead.
 - `TODO` agregar el resto de las limitaciones.
 
 ---
@@ -163,6 +166,7 @@ Un ejemplo corto por requerimiento:
 | Pantalla negra en QEMU al compilar fuera de la imagen de la cátedra: el linker agregaba `.note.gnu.build-id` en la dirección 0 y el binario de userland salía inflado y desplazado | Se agregó `-Wl,--build-id=none` al linkeo de userland |
 | `yield` y bloqueos sumaban ticks falsos al reloj | Vector propio `int 0x81` para el cambio de contexto voluntario |
 | Matar o bloquear la shell dejaba el sistema sin respuesta | Se rechaza `kill` y `block` sobre el pid de la shell en el dispatcher |
+| Al matar un proceso (`kill` o Ctrl+C), la memoria que había pedido con `malloc` no se liberaba: cortar `test_mm 1000000` perdía ~1 MB cada vez | Capa `userMemory`: cada `malloc` queda registrado a nombre del proceso y se libera todo lo pendiente cuando el proceso muere |
 | `TODO` | `TODO` |
 
 ---
