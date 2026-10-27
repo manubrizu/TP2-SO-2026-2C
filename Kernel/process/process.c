@@ -84,6 +84,7 @@ pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char *
     pcb->waitingSemaphore = -1;
     pcb->waitSemaphoreResult = 0;
     pcb->allocations = NULL;
+    pcb->waitingPipe = NO_PIPE;
     fdInherit(pcb, parent);
     processes[pid] = pcb;
     //Solo el fg actual puede ceder el teclado

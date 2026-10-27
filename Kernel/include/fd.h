@@ -38,4 +38,6 @@ int64_t fdClose(struct PCB *pcb, uint64_t fd);
 
 void fdCloseAll(struct PCB *pcb);
 
+int64_t fdPipe(struct PCB *pcb, uint64_t fds[2]);
+
 #endif

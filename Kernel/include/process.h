@@ -56,6 +56,7 @@ typedef struct PCB{
     struct UserAllocation *allocations;
 
     FileDescriptor fds[MAX_FDS];
+    int64_t waitingPipe;
 } PCB;
 
 //Snapshot para el ps
