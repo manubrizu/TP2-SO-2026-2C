@@ -3,7 +3,9 @@
 uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
                            uint64_t arg4, uint64_t arg5, uint64_t sysID) {
     switch (sysID) {
-        case SYS_READ: {
+        case SYS_READ: 
+            return (uint64_t) fdRead(getCurrentProcess(), arg1, (char *)arg2, arg3);
+        /*{
             if (arg3 == 0 || getPid() != getForegroundPid()) {
                 return 0;
             }
@@ -15,9 +17,11 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
 
             ((char *) arg2)[0] = c;
             return 1;
-        }
+        }*/
 
-        case SYS_WRITE: {
+        case SYS_WRITE: 
+            return (uint64_t) fdWrite(getCurrentProcess(), arg1, (const char *) arg2, arg3);
+        /*{
             const char * str = (const char *) arg2;
 
             for (uint64_t i = 0; i < arg3; i++) {
@@ -25,7 +29,7 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
             }
 
             return arg3;
-        }
+        }*/
 
         case SYS_CLEAR_SCREEN:
             terminalClear();

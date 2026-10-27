@@ -54,8 +54,8 @@ typedef struct {
 
 typedef uint64_t (*ProcessEntry)(uint64_t argc, char *argv[]);
 
-uint64_t sys_read(uint64_t fd, char * buffer, uint64_t count);
-uint64_t sys_write(uint64_t fd, const char * buffer, uint64_t count);
+int64_t sys_read(uint64_t fd, char * buffer, uint64_t count);
+int64_t sys_write(uint64_t fd, const char * buffer, uint64_t count);
 void     sys_clear_screen(void);
 void     sys_backspace(void);
 void     sys_set_cursor_position(uint64_t column, uint64_t row);
