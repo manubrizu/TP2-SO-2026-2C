@@ -3,29 +3,11 @@
 uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
                            uint64_t arg4, uint64_t arg5, uint64_t sysID) {
     switch (sysID) {
-        case SYS_READ: {
-            if (arg3 == 0 || getPid() != getForegroundPid()) {
-                return 0;
-            }
+        case SYS_READ: 
+            return (uint64_t) fdRead(getCurrentProcess(), arg1, (char *)arg2, arg3);
 
-            char c = keyboardRead();
-            if (c == KEYBOARD_EOF_MARKER) {
-                return 0;
-            }
-
-            ((char *) arg2)[0] = c;
-            return 1;
-        }
-
-        case SYS_WRITE: {
-            const char * str = (const char *) arg2;
-
-            for (uint64_t i = 0; i < arg3; i++) {
-                terminalPutChar(str[i]);
-            }
-
-            return arg3;
-        }
+        case SYS_WRITE: 
+            return (uint64_t) fdWrite(getCurrentProcess(), arg1, (const char *) arg2, arg3);
 
         case SYS_CLEAR_SCREEN:
             terminalClear();
@@ -47,12 +29,9 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
             return msec_elapsed();
 
         case SYS_MALLOC:
-            //return (uint64_t) allocMemory(kernelMemoryManager, arg1);
             return (uint64_t) userAlloc(getCurrentProcess(), arg1);
 
         case SYS_FREE:
-            //freeMemory(kernelMemoryManager, (void *) arg1);   
-            //return 0;
             return (uint64_t) userFree(getCurrentProcess(), (void *) arg1);
 
         case SYS_MEM_STATUS:
@@ -116,6 +95,12 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
         case SYS_SEM_CLOSE:
             return (uint64_t) semClose((const char *) arg1);
         
+        case SYS_PIPE:
+            return (uint64_t) fdPipe(getCurrentProcess(), (uint64_t *)arg1);
+
+        case SYS_CLOSE:
+            return (uint64_t) fdClose(getCurrentProcess(), arg1);
+
         default:
             return 0;
     }

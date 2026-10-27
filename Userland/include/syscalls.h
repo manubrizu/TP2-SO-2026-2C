@@ -29,6 +29,8 @@
 #define SYS_SEM_WAIT            23
 #define SYS_SEM_POST            24
 #define SYS_SEM_CLOSE           25
+#define SYS_PIPE                26
+#define SYS_CLOSE               27
 
 #define MAX_NAME_LENGTH 32
 typedef struct {
@@ -54,8 +56,8 @@ typedef struct {
 
 typedef uint64_t (*ProcessEntry)(uint64_t argc, char *argv[]);
 
-uint64_t sys_read(uint64_t fd, char * buffer, uint64_t count);
-uint64_t sys_write(uint64_t fd, const char * buffer, uint64_t count);
+int64_t sys_read(uint64_t fd, char * buffer, uint64_t count);
+int64_t sys_write(uint64_t fd, const char * buffer, uint64_t count);
 void     sys_clear_screen(void);
 void     sys_backspace(void);
 void     sys_set_cursor_position(uint64_t column, uint64_t row);
@@ -80,5 +82,7 @@ int64_t  sys_sem_open(const char *name, uint64_t initialValue);
 int64_t  sys_sem_wait(const char *name);
 int64_t  sys_sem_post(const char *name);
 int64_t  sys_sem_close(const char *name);
+int64_t  sys_pipe(uint64_t fds[2]);
+int64_t  sys_close(uint64_t fd);
 
 #endif

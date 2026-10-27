@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <fd.h>
 
 #define STACK_SIZE (4096 * 2) 
 #define MAX_NAME_LENGTH 32 //puede cambiar
@@ -53,6 +54,9 @@ typedef struct PCB{
     int8_t waitSemaphoreResult; //0: pendiente, 1: concedido, -1: cancelado
 
     struct UserAllocation *allocations;
+
+    FileDescriptor fds[MAX_FDS];
+    int64_t waitingPipe;
 } PCB;
 
 //Snapshot para el ps
