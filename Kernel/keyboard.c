@@ -10,7 +10,7 @@ static volatile uint64_t writeIndex = 0;
 static int shift_pressed = 0;
 static int ctrl_pressed = 0;
 
-static volatile pid_t pendingKill = NO_PID;
+static volatile uint8_t pendingInterrupt = 0;
 
 const char scan_code_to_ascii_table[128] = {
   /* SCAN: 0x00 */ 0,
@@ -54,7 +54,7 @@ const char scan_code_to_ascii_table[128] = {
   /* SCAN: 0x26 */ 'l',
   /* SCAN: 0x27 */ ';',
   /* SCAN: 0x28 */ '\'',
-  /* SCAN: 0x29 */ '`',
+  /* SCAN: 0x29 */ '|',
   /* SCAN: 0x2A */ 0,      // LEFT SHIFT
   /* SCAN: 0x2B */ '\\',
   /* SCAN: 0x2C */ 'z',
@@ -237,14 +237,15 @@ void keyboardHandler(void) {
     }
 
     if(ctrl_pressed){
-        pid_t fg = getForegroundPid();
-        if (fg != SHELL_PID && fg != NO_PID) {
-            if (scancode == C_SCAN) {
-                pendingKill = fg;
-            } else if (scancode == D_SCAN) {
+        if(scancode == C_SCAN){
+            pendingInterrupt = 1;
+        }
+        else if(scancode == D_SCAN){
+            pid_t fg = getForegroundPid();
+            if (fg != SHELL_PID && fg != NO_PID){
                 keyboardBufferPush(KEYBOARD_EOF_MARKER);
             }
-        } 
+        }
         return;
     }
 
@@ -260,11 +261,15 @@ void keyboardHandler(void) {
 }
 
 void keyboardHandlePendingKill(void){
-    if(pendingKill == NO_PID){
+    if(!pendingInterrupt){
         return;
     }
-    pid_t pid = pendingKill;
-    pendingKill = NO_PID;
+    
+    pendingInterrupt = 0;
+    
+    if(!hasForegroundJob()){
+        return; //en el prompt ctrl+c no hace nada
+    }
     terminalWrite("^C\n");
-    killProcess(pid);
+    killForegroundJob();
 }

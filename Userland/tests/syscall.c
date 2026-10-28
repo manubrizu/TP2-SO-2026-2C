@@ -12,7 +12,7 @@ int64_t my_create_process(char *name, uint64_t argc, char *argv[]) {
   if(program == NULL){
     return -1;
   }
-  return sys_create_process(program->entry, argc, argv, name, 0);
+  return sys_create_process(program->entry, argc, argv, name, NULL);
 }
 
 int64_t my_nice(uint64_t pid, uint64_t newPrio) {
