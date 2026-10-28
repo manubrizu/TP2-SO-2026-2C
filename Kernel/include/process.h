@@ -107,4 +107,7 @@ pid_t reapZombieChild();
 
 pid_t getForegroundPid();
 
+uint8_t hasForegroundJob(void);
+void killForegroundJob(void);
+
 #endif

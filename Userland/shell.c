@@ -146,7 +146,7 @@ static void executeCommand(char *line) {
     }
 
     if(background){
-        printf("'&' va al final del comando");
+        printf("'&' va al final del comando\n");
         return;
     }
 

@@ -33,6 +33,7 @@ static void terminateProcess(PCB *pcb, int64_t returnValue);
 static void orphanChildren(PCB *pcb);
 static void wakeParent(PCB *child);
 static void reapOrphanZombies();
+static uint8_t isForegroundJob(PCB *pcb);
 
 void initProcesses(){
     for(int i = 0; i < MAX_PROCESSES; i++){
@@ -259,6 +260,34 @@ pid_t getForegroundPid(){
     return foregroundPid;
 }
 
+uint8_t hasForegroundJob(void){
+    for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
+        if(isForegroundJob(processes[pid])){
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void killForegroundJob(void){
+    PCB *current = getCurrentProcess();
+    uint8_t killCurrent = 0;
+
+    for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
+        PCB *pcb = getProcess(pid);
+        if(!isForegroundJob(pcb)){
+            continue;
+        }
+        if(pcb == current){
+            killCurrent = 1;  //matarse a si mismo no vuelve, se deja para el final
+            continue;
+        }
+        killProcess(pid);
+    }
+    if(killCurrent){
+        killProcess(current->pid);
+    }
+}
 //FUNCIONES PRIVADAS
 
 static uint64_t buildInitialStack(void *stackBase, ProcessEntry entry, uint64_t argc, char ** argv){
@@ -385,4 +414,8 @@ static void reapOrphanZombies(){
             freeProcess(pcb);
         }
     }
+}
+
+static uint8_t isForegroundJob(PCB *pcb){
+    return pcb != NULL && pcb->foreground && pcb->state != ZOMBIE && pcb->pid != SHELL_PID && pcb->pid != IDLE_PID;
 }
