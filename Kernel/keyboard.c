@@ -54,7 +54,7 @@ const char scan_code_to_ascii_table[128] = {
   /* SCAN: 0x26 */ 'l',
   /* SCAN: 0x27 */ ';',
   /* SCAN: 0x28 */ '\'',
-  /* SCAN: 0x29 */ '`',
+  /* SCAN: 0x29 */ '|',
   /* SCAN: 0x2A */ 0,      // LEFT SHIFT
   /* SCAN: 0x2B */ '\\',
   /* SCAN: 0x2C */ 'z',
