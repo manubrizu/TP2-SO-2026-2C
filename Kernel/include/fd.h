@@ -40,4 +40,9 @@ void fdCloseAll(struct PCB *pcb);
 
 int64_t fdPipe(struct PCB *pcb, uint64_t fds[2]);
 
+uint8_t fdIsReadable(struct PCB *pcb, uint64_t fd);
+uint8_t fdIsWritable(struct PCB *pcb, uint64_t fd);
+
+int64_t fdDuplicate(struct PCB *from, uint64_t fromFd, struct PCB *to, uint64_t toFd);
+
 #endif

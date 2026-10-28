@@ -54,6 +54,13 @@ typedef struct {
     uint64_t basePointer;
 } ProcessInfo;
 
+#define INHERIT_FD (-1)
+typedef struct {
+    uint64_t foreground;
+    int64_t stdinFd;
+    int64_t stdoutFd;
+} ProcessIO;
+
 typedef uint64_t (*ProcessEntry)(uint64_t argc, char *argv[]);
 
 int64_t sys_read(uint64_t fd, char * buffer, uint64_t count);
@@ -66,7 +73,7 @@ uint64_t sys_get_msec(void);
 void *   sys_malloc(uint64_t size);
 void     sys_free(void * ptr);
 void     sys_mem_status(MemStatus * out);
-int64_t  sys_create_process(ProcessEntry entry, uint64_t argc, char *argv[], const char *name, uint64_t foreground);
+int64_t  sys_create_process(ProcessEntry entry, uint64_t argc, char *argv[], const char *name, const ProcessIO *io);
 void     sys_exit(int64_t returnValue);
 int64_t  sys_getpid(void);
 int64_t  sys_kill(int64_t pid);

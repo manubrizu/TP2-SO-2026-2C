@@ -39,7 +39,8 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
             return 0;
         
         case SYS_CREATE_PROCESS: 
-            return (uint64_t) createProcess((ProcessEntry) arg1, arg2, (char **) arg3, (const char *) arg4, DEFAULT_PRIORITY, (uint8_t) arg5);
+            //return (uint64_t) createProcess((ProcessEntry) arg1, arg2, (char **) arg3, (const char *) arg4, DEFAULT_PRIORITY, (uint8_t) arg5);
+            return (uint64_t) createProcessWithIO((ProcessEntry) arg1, arg2, (char **) arg3, (const char *) arg4, (const ProcessIO *) arg5);
 
         case SYS_EXIT:
             exitProcess((int64_t) arg1);

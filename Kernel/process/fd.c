@@ -8,6 +8,7 @@ static FileDescriptor *getFd(PCB *pcb, uint64_t fd);
 static int64_t readFromTerminal(PCB *pcb, char *buffer, uint64_t count);
 static int64_t writeToTerminal(const char *buffer, uint64_t count);
 static int64_t findFreeFd(PCB *pcb, uint64_t from);
+static uint8_t isPipe(FdType type);
 
 void fdInitDefault(PCB *pcb){
     for(uint64_t i = 0; i < MAX_FDS; i++){
@@ -27,7 +28,7 @@ void fdInherit(PCB *child, const PCB *parent){
 
     for(uint64_t fd = STDIN; fd <= STDERR; fd++){
         child->fds[fd] = parent->fds[fd];
-        if(child->fds[fd].type == FD_PIPE_READ || child->fds[fd].type == FD_PIPE_WRITE){
+        if(isPipe(child->fds[fd].type)){
             pipeAddRef(child->fds[fd].pipeId, child->fds[fd].type);
         }
     }
@@ -75,7 +76,7 @@ int64_t fdClose(PCB *pcb, uint64_t fd){
         return -1;
     }
 
-    if(entry->type == FD_PIPE_READ || entry->type == FD_PIPE_WRITE){
+    if(isPipe(entry->type)){
         pipeRelease(entry->pipeId, entry->type);
     }
     entry->type = FD_CLOSED;
@@ -122,6 +123,33 @@ int64_t fdPipe(PCB *pcb, uint64_t fds[2]){
     return 0;
 }
 
+uint8_t fdIsReadable(PCB *pcb, uint64_t fd){
+    FileDescriptor *entry = getFd(pcb, fd);
+    return entry != NULL && (entry->type == FD_PIPE_READ || entry->type == FD_TERMINAL_READ);
+}
+
+uint8_t fdIsWritable(PCB *pcb, uint64_t fd){
+    FileDescriptor *entry = getFd(pcb, fd);
+    return entry != NULL && (entry->type == FD_PIPE_WRITE || entry->type == FD_TERMINAL_WRITE);
+}
+
+int64_t fdDuplicate(PCB *from, uint64_t fromFd, PCB *to, uint64_t toFd){
+    FileDescriptor *source = getFd(from, fromFd);
+    if(source == NULL || to == NULL || toFd >= MAX_FDS){
+        return -1;
+    }
+
+    FileDescriptor copy = *source;
+
+    //primero se agrega y despues se cierra por si el fd del hijo ya apuntaba y era el unico
+    if(isPipe(copy.type)){
+        pipeAddRef(copy.pipeId, copy.type);
+    }
+    fdClose(to, toFd);
+    to->fds[toFd] = copy;
+    return 0;
+}
+
 //FUNCIONES PRIVADAS
 
 static FileDescriptor *getFd(PCB *pcb, uint64_t fd){
@@ -160,4 +188,8 @@ static int64_t findFreeFd(PCB *pcb, uint64_t from){
         }
     }
     return -1;
+}
+
+static uint8_t isPipe(FdType type){
+    return type == FD_PIPE_READ || type == FD_PIPE_WRITE;
 }

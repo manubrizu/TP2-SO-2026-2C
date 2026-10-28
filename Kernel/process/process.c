@@ -40,6 +40,34 @@ void initProcesses(){
     }
 }
 
+pid_t createProcessWithIO(ProcessEntry entry, uint64_t argc, char **argv, const char *name, const ProcessIO *io){
+    PCB *parent = getCurrentProcess();
+    uint8_t foreground = (io != NULL && io->foreground);
+
+    if(io != NULL){
+        if(io->stdinFd != INHERIT_FD && !fdIsReadable(parent, (uint64_t) io->stdinFd)){
+            return NO_PID;
+        }
+        if(io->stdoutFd != INHERIT_FD && !fdIsWritable(parent, (uint64_t) io->stdoutFd)){
+            return NO_PID;
+        }
+    }
+
+    pid_t pid = createProcess(entry, argc, argv, name, DEFAULT_PRIORITY, foreground);
+    if(pid == NO_PID || io == NULL){
+        return pid;
+    }
+
+    PCB *child = getProcess(pid);
+    if(io->stdinFd != INHERIT_FD){
+        fdDuplicate(parent, (uint64_t) io->stdinFd, child, STDIN);
+    }
+    if(io->stdoutFd != INHERIT_FD){
+        fdDuplicate(parent, (uint64_t) io->stdoutFd, child, STDOUT);
+    }
+    return pid;
+}
+
 pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char * name, uint8_t priority, uint8_t foreground){
     if(entry == NULL || priority > HIGHEST_PRIORITY){
         return NO_PID;

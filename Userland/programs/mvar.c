@@ -93,7 +93,7 @@ uint64_t mvar(uint64_t argc, char *argv[]) {
         buildName(idString, "", i);
         buildName(name, "writer_", i);
         char *args[] = { idString, NULL };
-        int64_t pid = sys_create_process(writer, 1, args, name, 0);
+        int64_t pid = sys_create_process(writer, 1, args, name, NULL);
         if (pid < 0) {
             printf("mvar: no se pudo crear el escritor %d\n", (int) i);
             killAll(pids, created);
@@ -106,7 +106,7 @@ uint64_t mvar(uint64_t argc, char *argv[]) {
         buildName(idString, "", i);
         buildName(name, "reader_", i);
         char *args[] = { idString, NULL };
-        int64_t pid = sys_create_process(reader, 1, args, name, 0);
+        int64_t pid = sys_create_process(reader, 1, args, name, NULL);
         if (pid < 0) {
             printf("mvar: no se pudo crear el lector %d\n", (int) i);
             killAll(pids, created);

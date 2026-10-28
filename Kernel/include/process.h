@@ -17,6 +17,7 @@
 #define IDLE_PID    0
 #define SHELL_PID   1
 #define KILLED_RETURN (-1)
+#define INHERIT_FD  (-1)
 
 typedef int64_t pid_t;
 
@@ -30,6 +31,12 @@ typedef enum {
     ZOMBIE
 } ProcessState;
 
+//Opciones de sys_create_process. fds del proceso que crea, INHERIT_FD hereda el suyo
+typedef struct {
+    uint64_t foreground;
+    int64_t stdinFd;
+    int64_t stdoutFd;
+} ProcessIO;
 
 typedef struct PCB{
 
@@ -76,6 +83,9 @@ typedef struct ProcessInfo {
 void initProcesses();
 
 pid_t createProcess(ProcessEntry entry, uint64_t argc, char *argv[], const char *name, uint8_t priority, uint8_t foreground);
+
+//La usa la syscall, que crea el proceso y redirige stdin/stdout (NULL bg, hereda)
+pid_t createProcessWithIO(ProcessEntry entry, uint64_t argc, char *argv[], const char * name, const ProcessIO *io);
 
 void exitProcess(int64_t returnValue);
 

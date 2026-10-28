@@ -41,7 +41,9 @@ static void executeCommand(char *line) {
         return;   
     }
 
-    int64_t pid = sys_create_process(program->entry, argc - 1, &argv[1], argv[0], !background);
+    //TEMPORAL
+    ProcessIO io = { !background, INHERIT_FD, INHERIT_FD };
+    int64_t pid = sys_create_process(program->entry, argc - 1, &argv[1], argv[0], &io);
     
     if(pid < 0){
         printf("No se pudo crear el proceso\n");
