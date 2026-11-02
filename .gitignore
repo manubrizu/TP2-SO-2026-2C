@@ -26,3 +26,9 @@ Kernel/.mm-*
 *Zone.Identifier
 .cache/
 *.xml
+
+#PVS-Studio
+PVS-Studio.log
+report.tasks
+strace_out
+*.PVS-Studio.*

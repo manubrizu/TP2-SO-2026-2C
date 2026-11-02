@@ -11,6 +11,15 @@ all: toolchain bootloader kernel userland image
 buddy:
 	$(MAKE) MM=buddy
 
+pvs:
+	docker run --rm --privileged -e HOME=/tmp -v "$(CURDIR):/root" -w /root $(DOCKER_IMAGE) bash -c '\
+		make clean && \
+		pvs-studio-analyzer credentials "PVS-Studio Free" "FREE-FREE-FREE-FREE" && \
+		pvs-studio-analyzer trace -- bash -c "make all && make buddy" && \
+		pvs-studio-analyzer analyze -e Bootloader -e Toolchain -o PVS-Studio.log && \
+		plog-converter -a "64:1,2,3;GA:1,2,3;OP:1,2,3" -t tasklist -o report.tasks PVS-Studio.log'
+
+
 toolchain:
 	$(MAKE) -C Toolchain
 
@@ -95,6 +104,6 @@ run-int:
 debug:
 	gdb -x debug.gdb
 
-.PHONY: all buddy toolchain bootloader kernel userland image mm-stamp clean \
+.PHONY: all buddy pvs toolchain bootloader kernel userland image mm-stamp clean \
         docker-pull docker-up docker-down docker-shell docker-build \
         docker-build-buddy docker-clean test-mm debug-mm run run-debug debug
