@@ -35,5 +35,8 @@ uint64_t invalidopcode(uint64_t argc, char *argv[]);
 uint64_t mvar(uint64_t argc, char *argv[]);
 uint64_t cat(uint64_t argc, char *argv[]);
 uint64_t wc(uint64_t argc, char *argv[]);
+uint64_t pipetest(uint64_t argc, char *argv[]);
+uint64_t pipe_writer(uint64_t argc, char *argv[]);
+uint64_t pipe_reader(uint64_t argc, char *argv[]);
 
 #endif
