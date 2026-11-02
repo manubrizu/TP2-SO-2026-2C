@@ -28,6 +28,7 @@ GLOBAL sys_sem_post
 GLOBAL sys_sem_close
 GLOBAL sys_pipe
 GLOBAL sys_close
+GLOBAL sys_pipe_open
 
 sys_read:
     mov rax, 0
@@ -166,5 +167,10 @@ sys_pipe:
 
 sys_close:
     mov rax, 27
+    int 80h
+    ret
+
+sys_pipe_open:
+    mov rax, 28
     int 80h
     ret

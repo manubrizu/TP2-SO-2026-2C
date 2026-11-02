@@ -31,8 +31,12 @@
 #define SYS_SEM_CLOSE           25
 #define SYS_PIPE                26
 #define SYS_CLOSE               27
+#define SYS_PIPE_OPEN           28
 
 #define MAX_NAME_LENGTH 32
+
+#define PIPE_READ   0
+#define PIPE_WRITE  1
 typedef struct {
     uint64_t total;
     uint64_t used;
@@ -91,5 +95,6 @@ int64_t  sys_sem_post(const char *name);
 int64_t  sys_sem_close(const char *name);
 int64_t  sys_pipe(uint64_t fds[2]);
 int64_t  sys_close(uint64_t fd);
+int64_t  sys_pipe_open(const char *name, uint64_t mode);
 
 #endif

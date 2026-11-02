@@ -45,4 +45,6 @@ uint8_t fdIsWritable(struct PCB *pcb, uint64_t fd);
 
 int64_t fdDuplicate(struct PCB *from, uint64_t fromFd, struct PCB *to, uint64_t toFd);
 
+int64_t fdOpenNamedPipe(struct PCB *pcb, const char *name, FdType end);
+
 #endif
