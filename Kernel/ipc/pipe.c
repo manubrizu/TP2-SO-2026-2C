@@ -1,7 +1,7 @@
 #include <pipe.h>
 #include <process.h>
 #include <scheduler.h>
-
+#include <lib.h>
 typedef struct {
 
     uint8_t active;
@@ -11,6 +11,9 @@ typedef struct {
     uint64_t count;
     uint64_t readers;
     uint64_t writers;
+    uint8_t hadReader; //alguna vez se abrio el extremo de lectura
+    uint8_t hadWriter; //alguna vez se abrio el extremo de escritura
+    char name[MAX_PIPE_NAME];
 
 } Pipe;
 
@@ -30,10 +33,27 @@ int64_t pipeCreate(void){
             pipe->count = 0;
             pipe->readers = 0;
             pipe->writers = 0;
+            pipe->hadReader = 0;
+            pipe->hadWriter = 0;
+            pipe->name[0] = 0;
             return id;
         }
     }
     return -1;
+}
+
+//Si hay un pipe activo con ese nombre lo devuelve, sino crea uno nuevo
+int64_t pipeOpenNamed(const char *name){
+    for(int64_t id = 0; id < MAX_PIPES; id++){
+        if(pipes[id].active && strCompare(pipes[id].name, name) == 0){
+            return id;
+        }
+    }
+    int64_t id = pipeCreate();
+    if(id != -1){
+        strCopy(pipes[id].name, name, MAX_PIPE_NAME);
+    }
+    return id;
 }
 
 int64_t pipeAddRef(int64_t id, FdType end){
@@ -44,13 +64,16 @@ int64_t pipeAddRef(int64_t id, FdType end){
 
     if(end == FD_PIPE_READ){
         pipe->readers++;
+        pipe->hadReader = 1;
     }
     else if(end == FD_PIPE_WRITE){
         pipe->writers++;
+        pipe->hadWriter = 1;
     }
     else{
         return -1;
     }
+    wakeWaiters(id); //despierta a los que esperan en el open en el extremo opuesto
     return 0;
 }
 
@@ -133,6 +156,13 @@ int64_t pipeWrite(int64_t id, const char *buffer, uint64_t count){
         wakeWaiters(id); //datos para lectores bloqueados
     }
     return (int64_t) written;
+}
+
+void pipeWaitCounterpart(int64_t id, FdType end){
+    Pipe *p = getPipe(id);
+    while(p != NULL && !(end == FD_PIPE_READ ? p->hadWriter : p->hadReader)){
+        waitForPipe(id);
+    }
 }
 
 //PRIVADAS

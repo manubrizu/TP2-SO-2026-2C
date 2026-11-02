@@ -40,6 +40,7 @@
 #define SYS_SEM_CLOSE           25
 #define SYS_PIPE                26
 #define SYS_CLOSE               27
+#define SYS_PIPE_OPEN           28
 
 uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
                            uint64_t arg4, uint64_t arg5, uint64_t sysID);

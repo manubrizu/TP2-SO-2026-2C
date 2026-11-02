@@ -40,6 +40,9 @@ static const Program programs[] = {
     { "mvar",           mvar,               PROGRAM_COMMAND,    "mvar <escritores> <lectores>" },
     { "divzero",        divzero,            PROGRAM_COMMAND,    "divzero" },
     { "invalidopcode",  invalidopcode,      PROGRAM_COMMAND,    "invalidopcode" },
+    { "test_pipe",      pipetest,           PROGRAM_COMMAND,    "test_pipe"},
+    { "pipe_writer",    pipe_writer,        PROGRAM_COMMAND,    "pipe_writer <nombre> <texto> [veces]" },
+    { "pipe_reader",    pipe_reader,        PROGRAM_COMMAND,    "pipe_reader <nombre>" },
 
 
     { "test_mm",        test_mm,            PROGRAM_TEST,       "test_mm <max_memory>" },

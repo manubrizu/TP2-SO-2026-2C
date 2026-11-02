@@ -39,7 +39,6 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
             return 0;
         
         case SYS_CREATE_PROCESS: 
-            //return (uint64_t) createProcess((ProcessEntry) arg1, arg2, (char **) arg3, (const char *) arg4, DEFAULT_PRIORITY, (uint8_t) arg5);
             return (uint64_t) createProcessWithIO((ProcessEntry) arg1, arg2, (char **) arg3, (const char *) arg4, (const ProcessIO *) arg5);
 
         case SYS_EXIT:
@@ -101,6 +100,9 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
 
         case SYS_CLOSE:
             return (uint64_t) fdClose(getCurrentProcess(), arg1);
+        
+        case SYS_PIPE_OPEN:
+            return (uint64_t) fdOpenNamedPipe(getCurrentProcess(), (const char *) arg1, arg2 == 0 ? FD_PIPE_READ : FD_PIPE_WRITE);
 
         default:
             return 0;

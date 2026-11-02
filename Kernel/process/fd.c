@@ -150,6 +150,26 @@ int64_t fdDuplicate(PCB *from, uint64_t fromFd, PCB *to, uint64_t toFd){
     return 0;
 }
 
+int64_t fdOpenNamedPipe(PCB *pcb, const char *name, FdType end){
+    if(name == NULL || name[0] == 0 || (end != FD_PIPE_READ && end != FD_PIPE_WRITE)){
+        return -1;
+    }   
+    int64_t fd = findFreeFd(pcb, 0);
+    if(fd == -1){
+        return -1;
+    }
+    int64_t id = pipeOpenNamed(name);
+    if(id == -1){
+        return -1;
+    }
+
+    pcb->fds[fd].type = end;
+    pcb->fds[fd].pipeId = id;
+    pipeAddRef(id, end);
+    pipeWaitCounterpart(id, end);
+    return fd;
+}
+
 //FUNCIONES PRIVADAS
 
 static FileDescriptor *getFd(PCB *pcb, uint64_t fd){
