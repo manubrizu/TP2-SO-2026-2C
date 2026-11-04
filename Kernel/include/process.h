@@ -64,6 +64,8 @@ typedef struct PCB{
 
     FileDescriptor fds[MAX_FDS];
     int64_t waitingPipe;
+
+    uint8_t manuallyBlocked;
 } PCB;
 
 //Snapshot para el ps
