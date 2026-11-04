@@ -41,7 +41,20 @@ docker run -v "${PWD}:/root" --security-opt seccomp:unconfined -ti agodio/itba-s
 ### Calidad de código
 
 - Compilación con `-Wall` sin warnings: `TODO` verificar con `make` limpio.
-- Análisis con PVS-Studio: `TODO` pegar el resultado y justificar los falsos positivos, si los hay.
+
+
+### PVS-Studio
+
+Se analizó el proyecto con PVS-Studio (excluyendo `Bootloader` y `Toolchain` por ser código de Arqui).
+
+Quedan 6 mensajes que consideramos falsos positivos:
+
+| Archivo | Código | Justificación |
+|---|---|---|
+| `pipe.c` (117, 144, 165) y `process.c` (208) | V1044 | No son esperas activas. El proceso se bloquea y cede la CPU, y al despertar vuelve a verificar la condición porque otro proceso pudo ganarle el recurso. |
+| `semaphore.c` (301) | V560 | Re-chequeo defensivo de `waitingSemaphore` luego de tomar los locks. |
+| `naiveConsole.c` (7) | V1009 | Código base de la cátedra. El buffer se sobreescribe completo en `uintToBase`. |
+| `terminal.c` (19) | V524 | `charWidth` y `charHeight` coinciden porque la fuente es cuadrada de 8x8 (`8 * scale`). |
 
 ---
 
@@ -59,9 +72,9 @@ docker run -v "${PWD}:/root" --security-opt seccomp:unconfined -ti agodio/itba-s
 | `kill` | `<pid>` | Mata un proceso |
 | `nice` | `<pid> <0-2>` | Cambia la prioridad de un proceso |
 | `block` | `<pid>` | Alterna un proceso entre bloqueado y listo |
-| `cat` | - | `TODO` |
-| `wc` | - | `TODO` Cuenta las líneas del input |
-| `filter` | - | `TODO` Filtra las vocales del input |
+| `cat` | - | Imprime el input tal como lo recibe |
+| `wc` | - | Cuenta las líneas del input |
+| `filter` | - | Imprime el input sin las vocales |
 | `mvar` | `<escritores> <lectores>` | Problema de múltiples lectores y escritores sobre una variable compartida |
 | `divzero`, `invalidopcode` | - | Provocan excepciones para probar su manejo |
 
@@ -77,9 +90,9 @@ docker run -v "${PWD}:/root" --security-opt seccomp:unconfined -ti agodio/itba-s
 ### Background, pipes y teclas especiales
 
 - Background: agregar `&` al final del comando (`loop 2 &`).
-- Pipe: `TODO` (`cmd1 | cmd2`).
-- Interrumpir el proceso en foreground: `TODO` (Ctrl+C).
-- Enviar EOF: `TODO` (Ctrl+D).
+- Pipe: `cmd1 | cmd2`. Se admite un solo pipe por comando. La salida de `cmd1` pasa a ser la entrada de `cmd2`.
+- Interrumpir el proceso en foreground: `Ctrl+C`. En el prompt de la shell no hace nada.
+- Enviar EOF: `Ctrl+D`. Cierra el input del proceso en foreground (por ejemplo, hace que `wc` muestre el resultado).
 
 ### Ejemplos de uso (fuera de los tests)
 
@@ -129,13 +142,22 @@ Un ejemplo corto por requerimiento:
 
 ### 3.5 Pipes y file descriptors
 
-`TODO` completar cuando estén listos: tabla de fds por proceso, pipes unidireccionales bloqueantes, EOF y errores por valor de retorno, transparencia entre pipe y terminal.
+- Cada proceso tiene su propia tabla de file descriptors. Por defecto 0 es la entrada y 1 la salida de la terminal, y los hijos heredan la tabla del padre.
+- Un pipe es un buffer circular de <N> bytes con contadores de lectores y escritores. Hay como máximo <MAX> pipes.
+- `read` bloquea (sin espera activa) mientras el pipe está vacío y quedan escritores. Si está vacío y no quedan escritores devuelve 0 (EOF).
+- `write` bloquea mientras el pipe está lleno y falla (valor de retorno negativo) si no quedan lectores.
+- Cuando un proceso muere se cierran sus fds, así que el otro extremo recibe EOF o error.
+- Los programas leen y escriben siempre por fd, sin distinguir si es terminal o pipe.
+- También existen pipes con nombre (`pipe_writer`, `pipe_reader`, `test_pipe`) para comunicar procesos no relacionados.
 
 ### 3.6 Drivers y shell
 
 - Se reutilizan los drivers de teclado y video del TP de Arquitectura.
 - Lectura de teclado bloqueante. Solo el proceso en foreground lee.
-- `TODO`: parseo de comandos, `&`, `|`, Ctrl+C y Ctrl+D.
+- Parseo: si el comando termina en `&` se lanza en background. Si contiene `|` se divide en dos comandos conectados por un pipe (solo se admite uno).
+- La shell lanza los procesos con su stdin y stdout ya configurados. Al terminar un proceso en background imprime `[pid] terminado`.
+- `Ctrl+C` mata al proceso en foreground y `Ctrl+D` le envía EOF. Ninguno afecta a la shell.
+- El driver de teclado no hace eco. Lo hace cada programa (la shell al leer una línea, `cat` al imprimir lo que lee).
 
 ### 3.7 mvar
 
@@ -155,7 +177,9 @@ Un ejemplo corto por requerimiento:
 - Cada `malloc` ocupa 32 bytes más que lo pedido (el nodo de registro). Con el buddy, si el pedido es justo una potencia de 2, esos 32 bytes hacen que se reserve el doble (por ejemplo, `malloc(4096)` ocupa 8192).
 - La memoria de un `malloc` pertenece al proceso que la pidió: si se le pasa el puntero a otro proceso y el dueño muere, el puntero queda inválido.
 - `TODO` (pendiente): `mem` todavía cuenta los 32 bytes de cada nodo como memoria ocupada en lugar de overhead.
-- `TODO` agregar el resto de las limitaciones.
+- Solo se admite un pipe por comando.
+- Sólo el proceso en foreground lee del teclado. Los demás reciben EOF.
+- La barra `|` se escribe con la tecla a la izquierda del `1` (`` ` `` en teclado inglés, `º` en español).
 
 ---
 
@@ -167,7 +191,8 @@ Un ejemplo corto por requerimiento:
 | `yield` y bloqueos sumaban ticks falsos al reloj | Vector propio `int 0x81` para el cambio de contexto voluntario |
 | Matar o bloquear la shell dejaba el sistema sin respuesta | Se rechaza `kill` y `block` sobre el pid de la shell en el dispatcher |
 | Al matar un proceso (`kill` o Ctrl+C), la memoria que había pedido con `malloc` no se liberaba: cortar `test_mm 1000000` perdía ~1 MB cada vez | Capa `userMemory`: cada `malloc` queda registrado a nombre del proceso y se libera todo lo pendiente cuando el proceso muere |
-| `TODO` | `TODO` |
+| `block` sobre un proceso bloqueado por un semáforo, pipe o teclado lo despertaba antes de tiempo | Flag `manuallyBlocked` en el PCB: `block` solo bloquea procesos listos y `unblock` solo desbloquea los bloqueados manualmente |
+| El carácter `|` se dibujaba cortado en pantalla | Se corrigió el glifo en la fuente del kernel (`font.c`) |
 
 ---
 
