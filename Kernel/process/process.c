@@ -177,7 +177,7 @@ int64_t blockProcess(pid_t pid){
 
 int64_t unblockProcess(pid_t pid){
     PCB *pcb = getProcess(pid);
-    if(pcb == NULL || pcb->state == ZOMBIE || pcb->state != BLOCKED || !pcb->manuallyBlocked){
+    if(pcb == NULL || pcb->state != BLOCKED || !pcb->manuallyBlocked){
         return -1;
     }
 

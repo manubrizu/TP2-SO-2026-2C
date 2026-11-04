@@ -79,7 +79,7 @@ void readLine(char * buffer, int maxLength) {
     int index = 0;
 
     while (1) {
-        char c = getChar();
+        int c = getChar();
 
         if (c == EOF || c == '\n' || c == '\r') {
             putChar('\n');

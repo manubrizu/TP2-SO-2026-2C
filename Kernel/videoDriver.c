@@ -72,7 +72,7 @@ void drawRectangle(uint32_t color, uint64_t x, uint64_t y, uint64_t width, uint6
 }
 
 void drawCharScaled(char c, uint64_t x, uint64_t y, uint32_t color, uint64_t scale) {
-    if(c < 0 || c >= 128) {
+    if((uint8_t) c >= 128) {
         return;
     }
 
