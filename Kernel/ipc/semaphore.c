@@ -115,17 +115,25 @@ static void removeFromQueue(Semaphore *sem, pid_t pid) {
     }
 }
 
+static int isPendingWaiter(const PCB *pcb, int64_t index) {
+    return pcb != NULL && pcb->state != ZOMBIE && pcb->waitingSemaphore == index
+        && pcb->waitSemaphoreResult == WAIT_PENDING;
+}
+
+static void wakeWaiter(PCB *pcb, int8_t result) {
+    pcb->waitSemaphoreResult = result;
+    if (pcb->state == BLOCKED) {
+        pcb->state = READY;
+    }
+}
+
 // requiere ambos locks tomados y openCount == 0
 static void destroySemaphore(Semaphore *sem, int64_t index) {
     for (pid_t pid = 0; pid < MAX_PROCESSES; pid++) {
         PCB *pcb = getProcess(pid);
-        if (pcb == NULL || pcb->state == ZOMBIE || pcb->waitingSemaphore != index) {
-            continue;
-        }
-        pcb->waitSemaphoreResult = WAIT_CANCELLED;
-        pcb->waitingSemaphore = NO_SEMAPHORE;
-        if (pcb->state == BLOCKED) {
-            pcb->state = READY;
+        if (pcb != NULL && pcb->state != ZOMBIE && pcb->waitingSemaphore == index) {
+            pcb->waitingSemaphore = NO_SEMAPHORE;
+            wakeWaiter(pcb, WAIT_CANCELLED);
         }
     }
     sem->queueHead = 0;
@@ -136,17 +144,14 @@ static void destroySemaphore(Semaphore *sem, int64_t index) {
 }
 
 // requiere ambos locks tomados
+// le pasa el permiso al primero de la queue o incrementa el valor
 static int64_t postLocked(Semaphore *sem, int64_t index) {
     while (sem->queueCount > 0) {
         PCB *pcb = getProcess(dequeue(sem));
-        if (pcb == NULL || pcb->state == ZOMBIE || pcb->waitingSemaphore != index || pcb->waitSemaphoreResult != WAIT_PENDING) {
-            continue;
+        if (isPendingWaiter(pcb, index)) {
+            wakeWaiter(pcb, WAIT_ACQUIRED);
+            return 0;
         }
-        pcb->waitSemaphoreResult = WAIT_ACQUIRED;
-        if (pcb->state == BLOCKED) {
-            pcb->state = READY;
-        }
-        return 0;
     }
     if (sem->value == UINT64_MAX) {
         return -1;
@@ -155,33 +160,19 @@ static int64_t postLocked(Semaphore *sem, int64_t index) {
     return 0;
 }
 
-int64_t semOpen(const char *name, uint64_t initialValue) {
-    if (!validName(name)) {
-        return -1;
+// requiere ambos locks tomados
+static void dropOpens(Semaphore *sem, int64_t index, pid_t pid, uint64_t count) {
+    sem->opensByPid[pid] -= count;
+    sem->openCount -= count;
+    if (sem->openCount == 0) {
+        destroySemaphore(sem, index);
     }
-    pid_t pid = getPid();
-    if (!validPid(pid)) {
-        return -1;
-    }
-    acquire(&tableLock);
-    int64_t index = findSemaphore(name);
-    if (index != -1) { // ya existe el semáforo
-        Semaphore *sem = &semaphores[index];
-        acquire(&sem->lock);
-        if (sem->openCount == UINT64_MAX) { // no se puede abrir más y falla (si nos pasamos vuelve a 0, lo cual es incorrecto)
-            release(&sem->lock);
-            release(&tableLock);
-            return -1;
-        }
-        sem->openCount++;
-        sem->opensByPid[pid]++;
-        release(&sem->lock);
-        release(&tableLock);
-        return 0;
-    }
-    index = findFreeSemaphore();
-    if (index == -1) { // tabla llena
-        release(&tableLock);
+}
+
+// requiere tableLock
+static int64_t createSemaphore(const char *name, uint64_t initialValue, pid_t pid) {
+    int64_t index = findFreeSemaphore();
+    if (index == -1) {
         return -1;
     }
     Semaphore *sem = &semaphores[index];
@@ -193,8 +184,33 @@ int64_t semOpen(const char *name, uint64_t initialValue) {
     sem->queueHead = 0;
     sem->queueCount = 0;
     sem->active = 1;
-    release(&tableLock);
     return 0;
+}
+
+// requiere tableLock
+static int64_t openExisting(Semaphore *sem, pid_t pid) {
+    int64_t result = -1;
+    acquire(&sem->lock);
+    if (sem->openCount < UINT64_MAX) {
+        sem->openCount++;
+        sem->opensByPid[pid]++;
+        result = 0;
+    }
+    release(&sem->lock);
+    return result;
+}
+
+
+int64_t semOpen(const char *name, uint64_t initialValue) {
+    pid_t pid = getPid();
+    if (!validName(name) || !validPid(pid)) {
+        return -1;
+    }
+    acquire(&tableLock);
+    int64_t index = findSemaphore(name);
+    int64_t result = (index == -1) ? createSemaphore(name, initialValue, pid) : openExisting(&semaphores[index], pid);
+    release(&tableLock);
+    return result;
 }
 
 int64_t semWait(const char *name) {
@@ -267,11 +283,7 @@ int64_t semClose(const char *name) {
     }
     int64_t result = -1;
     if (sem->opensByPid[pid] > 0) {
-        sem->opensByPid[pid]--;
-        sem->openCount--;
-        if (sem->openCount == 0) {
-            destroySemaphore(sem, index);
-        }
+        dropOpens(sem, index, pid, 1);
         result = 0;
     }
     unlockSemaphore(sem);
@@ -308,11 +320,7 @@ void semCloseAll(PCB *pcb) {
             continue;
         }
         acquire(&sem->lock);
-        sem->openCount -= sem->opensByPid[pcb->pid];
-        sem->opensByPid[pcb->pid] = 0;
-        if (sem->openCount == 0) {
-            destroySemaphore(sem, index);
-        }
+        dropOpens(sem, index, pcb->pid, sem->opensByPid[pcb->pid]);
         release(&sem->lock);
     }
     release(&tableLock);
