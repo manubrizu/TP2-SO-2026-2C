@@ -191,6 +191,7 @@ static void wakeWaiters(int64_t id){
     for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
         PCB *pcb = getProcess(pid);
         if(pcb != NULL && pcb->state == BLOCKED && pcb->waitingPipe == id){
+            pcb->waitingPipe = NO_PIPE;
             pcb->state = READY;
         }
     }
