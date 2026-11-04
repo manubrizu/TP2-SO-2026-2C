@@ -181,7 +181,9 @@ static void keyboardBufferPush(char c) {
 }
 
 static uint8_t keyboardHasData() {
-    return readIndex != writeIndex;
+    uint64_t read = readIndex;
+    uint64_t write = writeIndex;
+    return read != write;
 }
 
 static char keyboardReadChar() {
