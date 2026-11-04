@@ -117,6 +117,7 @@ pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char *
     pcb->waitSemaphoreResult = WAIT_PENDING;
     pcb->allocations = NULL;
     pcb->waitingPipe = NO_PIPE;
+    pcb->manuallyBlocked = 0;
     fdInherit(pcb, parent);
     processes[pid] = pcb;
     //Solo el fg actual puede ceder el teclado
@@ -162,10 +163,11 @@ int64_t killProcess(pid_t pid){
 
 int64_t blockProcess(pid_t pid){
     PCB *pcb = getProcess(pid);
-    if(pcb == NULL || pid == IDLE_PID || pcb->state == ZOMBIE){
+    if(pcb == NULL || pid == IDLE_PID || pcb->state == ZOMBIE || pcb->state == BLOCKED){
         return -1;
     }
 
+    pcb->manuallyBlocked = 1;
     pcb->state = BLOCKED;
     if(pcb == getCurrentProcess()){
         yield();
@@ -175,13 +177,13 @@ int64_t blockProcess(pid_t pid){
 
 int64_t unblockProcess(pid_t pid){
     PCB *pcb = getProcess(pid);
-    if(pcb == NULL || pcb->state == ZOMBIE){
+    if(pcb == NULL || pcb->state == ZOMBIE || pcb->state != BLOCKED || !pcb->manuallyBlocked){
         return -1;
     }
 
-    if(pcb->state == BLOCKED){
-        pcb->state = READY;
-    }
+    pcb->manuallyBlocked = 0;
+    pcb->state = READY;
+    
 
     return 0;
 }
