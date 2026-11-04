@@ -36,6 +36,7 @@ static void orphanChildren(PCB *pcb);
 static void wakeParent(PCB *child);
 static void reapOrphanZombies();
 static uint8_t isForegroundJob(PCB *pcb);
+static uint8_t isInForegroundJob(PCB *pcb);
 
 void initProcesses(){
     for(int i = 0; i < MAX_PROCESSES; i++){
@@ -274,10 +275,13 @@ uint8_t hasForegroundJob(void){
 void killForegroundJob(void){
     PCB *current = getCurrentProcess();
     uint8_t killCurrent = 0;
-
+    uint8_t inJob[MAX_PROCESSES];
+    for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
+        inJob[pid] = isInForegroundJob(getProcess(pid));
+    }
     for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
         PCB *pcb = getProcess(pid);
-        if(!isForegroundJob(pcb)){
+        if(!inJob[pid]){
             continue;
         }
         if(pcb == current){
@@ -420,4 +424,15 @@ static void reapOrphanZombies(){
 
 static uint8_t isForegroundJob(PCB *pcb){
     return pcb != NULL && pcb->foreground && pcb->state != ZOMBIE && pcb->pid != SHELL_PID && pcb->pid != IDLE_PID;
+}
+
+// si es un proceso fg o desciende de uno
+static uint8_t isInForegroundJob(PCB *pcb){
+    while(pcb != NULL){
+        if(isForegroundJob(pcb)){
+            return 1;
+        }
+        pcb = getProcess(pcb->parentPid);
+    }
+    return 0;
 }
