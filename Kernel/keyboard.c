@@ -175,6 +175,7 @@ static void keyboardBufferPush(char c) {
 
     PCB *reader = getProcess(waitingReader);
     if(reader != NULL && reader->state == BLOCKED){
+        waitingReader = NO_PID;
         reader->state = READY;
     }
 }
