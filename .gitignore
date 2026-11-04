@@ -31,4 +31,8 @@ Kernel/.mm-*
 PVS-Studio.log
 report.tasks
 strace_out
-*.PVS-Studio.*
+*.PVS-Studio.*.bash_history
+.config/
+strace_out
+pvs.log
+report.tasks
