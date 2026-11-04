@@ -63,8 +63,8 @@ static void destroySemaphore(Semaphore *sem, int64_t index) {
         if (pcb == NULL || pcb->state == ZOMBIE || pcb->waitingSemaphore != index) {
             continue;
         }
-        pcb->waitSemaphoreResult = -1;
-        pcb->waitingSemaphore = -1;
+        pcb->waitSemaphoreResult = WAIT_CANCELLED;
+        pcb->waitingSemaphore = NO_SEMAPHORE;
         if (pcb->state == BLOCKED) {
             pcb->state = READY;
         }
@@ -83,10 +83,10 @@ static int64_t postLocked(Semaphore *sem, int64_t index) {
         sem->queueHead = (sem->queueHead + 1) % MAX_PROCESSES;
         sem->queueCount--;
         PCB *pcb = getProcess(pid);
-        if (pcb == NULL || pcb->state == ZOMBIE || pcb->waitingSemaphore != index || pcb->waitSemaphoreResult != 0) {
+        if (pcb == NULL || pcb->state == ZOMBIE || pcb->waitingSemaphore != index || pcb->waitSemaphoreResult != WAIT_PENDING) {
             continue;
         }
-        pcb->waitSemaphoreResult = 1;
+        pcb->waitSemaphoreResult = WAIT_ACQUIRED;
         if (pcb->state == BLOCKED) {
             pcb->state = READY;
         }
@@ -173,17 +173,17 @@ int64_t semWait(const char *name) {
     sem->waitingPids[tail] = pcb->pid;
     sem->queueCount++;
     pcb->waitingSemaphore = index;
-    pcb->waitSemaphoreResult = 0;
+    pcb->waitSemaphoreResult = WAIT_PENDING;
     release(&tableLock);
-    while (pcb->waitSemaphoreResult == 0) {  // no hace espera activa, el scheduler no elige procesos bloqueados
+    while (pcb->waitSemaphoreResult == WAIT_PENDING) {  // no hace espera activa, el scheduler no elige procesos bloqueados
         pcb->state = BLOCKED;
         release(&sem->lock);
         yield();
         acquire(&sem->lock);
     }
-    int64_t result = (pcb->waitSemaphoreResult == 1) ? 0 : -1;
-    pcb->waitingSemaphore = -1;
-    pcb->waitSemaphoreResult = 0;
+    int64_t result = (pcb->waitSemaphoreResult == WAIT_ACQUIRED) ? 0 : -1;
+    pcb->waitingSemaphore = NO_SEMAPHORE;
+    pcb->waitSemaphoreResult = WAIT_PENDING;
     release(&sem->lock);
     return result;
 }
@@ -245,8 +245,8 @@ void semRemoveWaiter(PCB *pcb) {
     int64_t index = pcb->waitingSemaphore;
     Semaphore *sem = &semaphores[index];
     if (!sem->active) {
-        pcb->waitingSemaphore = -1;
-        pcb->waitSemaphoreResult = -1;
+        pcb->waitingSemaphore = NO_SEMAPHORE;
+        pcb->waitSemaphoreResult = WAIT_CANCELLED;
         release(&tableLock);
         return;
     }
@@ -269,11 +269,11 @@ void semRemoveWaiter(PCB *pcb) {
         sem->queueCount--;
         break;
     }
-    if (pcb->waitSemaphoreResult == 1) { // ya le habían dado el permiso, se lo pasa a otro
+    if (pcb->waitSemaphoreResult == WAIT_ACQUIRED) { // ya habían dado el permiso, se lo pasa a otro
         postLocked(sem, index);
     }
-    pcb->waitingSemaphore = -1;
-    pcb->waitSemaphoreResult = -1;
+    pcb->waitingSemaphore = NO_SEMAPHORE;
+    pcb->waitSemaphoreResult = WAIT_CANCELLED;
     release(&sem->lock);
     release(&tableLock);
 }

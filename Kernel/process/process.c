@@ -112,8 +112,8 @@ pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char *
     pcb->returnValue = 0;
     pcb->waitingFor = NO_PID;
     pcb->rsp = buildInitialStack(pcb->stackBase, entry, argc, pcb->argv);
-    pcb->waitingSemaphore = -1;
-    pcb->waitSemaphoreResult = 0;
+    pcb->waitingSemaphore = NO_SEMAPHORE;
+    pcb->waitSemaphoreResult = WAIT_PENDING;
     pcb->allocations = NULL;
     pcb->waitingPipe = NO_PIPE;
     fdInherit(pcb, parent);
