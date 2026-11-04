@@ -81,6 +81,40 @@ static void unlockSemaphore(Semaphore *sem) {
     release(&tableLock);
 }
 
+// estas funciones de queue requieren sem->lock
+static uint64_t queuePosition(const Semaphore *sem, uint64_t offset) {
+    return (sem->queueHead + offset) % MAX_PROCESSES;
+}
+
+static int enqueue(Semaphore *sem, pid_t pid) {
+    if (sem->queueCount == MAX_PROCESSES) {
+        return 0;
+    }
+    sem->waitingPids[queuePosition(sem, sem->queueCount)] = pid;
+    sem->queueCount++;
+    return 1;
+}
+
+static pid_t dequeue(Semaphore *sem) {
+    pid_t pid = sem->waitingPids[sem->queueHead];
+    sem->queueHead = queuePosition(sem, 1);
+    sem->queueCount--;
+    return pid;
+}
+
+static void removeFromQueue(Semaphore *sem, pid_t pid) {
+    for (uint64_t i = 0; i < sem->queueCount; i++) {
+        if (sem->waitingPids[queuePosition(sem, i)] != pid) {
+            continue;
+        }
+        for (uint64_t j = i; j + 1 < sem->queueCount; j++) { // corre los siguientes un lugar para tapar el hueco
+            sem->waitingPids[queuePosition(sem, j)] = sem->waitingPids[queuePosition(sem, j + 1)];
+        }
+        sem->queueCount--;
+        return;
+    }
+}
+
 // requiere ambos locks tomados y openCount == 0
 static void destroySemaphore(Semaphore *sem, int64_t index) {
     for (pid_t pid = 0; pid < MAX_PROCESSES; pid++) {
@@ -104,10 +138,7 @@ static void destroySemaphore(Semaphore *sem, int64_t index) {
 // requiere ambos locks tomados
 static int64_t postLocked(Semaphore *sem, int64_t index) {
     while (sem->queueCount > 0) {
-        pid_t pid = sem->waitingPids[sem->queueHead];
-        sem->queueHead = (sem->queueHead + 1) % MAX_PROCESSES;
-        sem->queueCount--;
-        PCB *pcb = getProcess(pid);
+        PCB *pcb = getProcess(dequeue(sem));
         if (pcb == NULL || pcb->state == ZOMBIE || pcb->waitingSemaphore != index || pcb->waitSemaphoreResult != WAIT_PENDING) {
             continue;
         }
@@ -185,14 +216,10 @@ int64_t semWait(const char *name) {
         unlockSemaphore(sem);
         return 0;
     }
-    // si hay que esperar, verificar que haya lugar en la cola
-    if (sem->queueCount == MAX_PROCESSES) {
+    if (!enqueue(sem, pcb->pid)) {
         unlockSemaphore(sem);
         return -1;
     }
-    uint64_t tail = (sem->queueHead + sem->queueCount) % MAX_PROCESSES;
-    sem->waitingPids[tail] = pcb->pid;
-    sem->queueCount++;
     pcb->waitingSemaphore = index;
     pcb->waitSemaphoreResult = WAIT_PENDING;
     release(&tableLock);
@@ -260,19 +287,7 @@ void semRemoveWaiter(PCB *pcb) {
     Semaphore *sem = &semaphores[index];
     acquire(&sem->lock);
     if (sem->active && pcb->waitingSemaphore == index) {
-        for (uint64_t i = 0; i < sem->queueCount; i++) { // busca al proceso en la cola
-            uint64_t position = (sem->queueHead + i) % MAX_PROCESSES;
-            if (sem->waitingPids[position] != pcb->pid) {
-                continue;
-            }
-            for (uint64_t j = i; j + 1 < sem->queueCount; j++) { // mueve los siguientes hacia atrás para cubrir el lugar eliminado
-                uint64_t destination = (sem->queueHead + j) % MAX_PROCESSES;
-                uint64_t source = (sem->queueHead + j + 1) % MAX_PROCESSES;
-                sem->waitingPids[destination] = sem->waitingPids[source];
-            }
-            sem->queueCount--;
-            break;
-        }
+        removeFromQueue(sem, pcb->pid);
         if (pcb->waitSemaphoreResult == WAIT_ACQUIRED) { // ya tenia el permiso, se lo pasa a otro
             postLocked(sem, index);
         }
