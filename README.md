@@ -2,8 +2,6 @@
 
 Núcleo de un sistema operativo de 64 bits construido sobre el kernel del TP de Arquitectura de Computadoras (x64BareBones con Pure64 y BMFS). Agrega administración de memoria, procesos con scheduler preemptivo con prioridades, semáforos, pipes y una shell con varias aplicaciones de usuario.
 
-> Marcá con `TODO` lo que todavía no está terminado y sacá este bloque antes de la entrega.
-
 ---
 
 ## 1. Compilación y ejecución
@@ -40,7 +38,7 @@ docker run -v "${PWD}:/root" --security-opt seccomp:unconfined -ti agodio/itba-s
 
 ### Calidad de código
 
-- Compilación con `-Wall` sin warnings: `TODO` verificar con `make` limpio.
+- Compilación con `-Wall` sin warnings, tanto con `make` como con `make buddy`.
 
 
 ### PVS-Studio
@@ -62,6 +60,7 @@ Con el nivel de severidad más bajo aparecen además avisos informativos (`note`
 - V776: bucles infinitos intencionales (loader, shell, `mvar`).
 - V525: bloques similares en la tabla de fds de `fd.c`.
 - V576: formato de `printf` en los tests de la cátedra (`test_prio`, `test_sync`, `test_util`).
+
 ---
 
 ## 2. Instrucciones de replicación
@@ -106,10 +105,10 @@ Un ejemplo corto por requerimiento:
 
 - **Memoria:** `mem`, correr `test_mm 1000000 &`, volver a correr `mem`.
 - **Procesos:** `loop 2 &`, `ps`, `block <pid>`, `ps`, `kill <pid>`.
-- **Prioridades:** `TODO` ejemplo con `nice`.
+- **Prioridades:** `loop 1 &` dos veces, `ps`, `nice <pid> 0`, `ps` (cambia la prioridad en la tabla).
 - **Semáforos:** `test_sync 100 0` (valor final distinto de 0) y `test_sync 100 1` (siempre 0).
 - **mvar:** `mvar 2 2`, después matar un escritor o un lector con `kill`.
-- **Pipes:** `TODO`.
+- **Pipes:** `cat | wc`, escribir unas líneas y terminar con `Ctrl+D` (`wc` muestra la cantidad).
 
 ---
 
@@ -212,22 +211,21 @@ Un ejemplo corto por requerimiento:
 
 - Tests de la cátedra: `test_mm`, `test_proc`, `test_prio`, `test_sync` y utilidades (`test_util`), sin modificar salvo el cableado en `syscall.c`.
 - Kernel base: x64BareBones, Pure64 y BMFS.
-- `TODO` buddy system: fuente.
-- `TODO` otras fuentes consultadas.
+- Buddy system (`Kernel/memory/buddy.c`): la idea y la estructura (listas de bloques libres por tamaño y bitmaps `alloc` y `split`) se tomaron del buddy allocator de xv6 [xv6](https://github.com/mit-pdos/xv6-riscv-fall19/blob/alloc/kernel/buddy.c). Se adaptó a la interfaz `MemoryManagerADT` del TP, se usaron listas doblemente enlazadas y se agregó el conteo de memoria usada y overhead para `mem`.
+- Free list (`Kernel/memory/mm.c`): el esquema (lista de bloques libres ordenada por dirección, first fit, split y coalescing de bloques contiguos) se basó en el `heap_4` de FreeRTOS descrito en [Memory management](https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/09-Memory-management/01-Memory-management). La implementación es propia y está adaptada a la interfaz `MemoryManagerADT` del TP.
 
 ### Uso de inteligencia artificial
 
-Durante el desarrollo se utilizaron **ChatGPT** y **Gemini** como herramientas de apoyo.
+Durante el desarrollo se utilizaron **Claude** y **Gemini** como herramientas de apoyo.
 
 Se utilizaron principalmente para:
 
 - discutir alternativas de diseño
-- revisar fragmentos de código
-- analizar errores de compilación y ejecución
-- comprender mecanismos POSIX y conceptos de sincronización
-- proponer casos de prueba
-- revisar estilo y legibilidad
-- documentar el funcionamiento del proyecto.
+- explicar el funcionamiento de partes del código (teclado, pipes, semáforos, scheduler)
+- analizar errores de compilación, de ejecución y de configuración del entorno (Docker, QEMU)
+- configurar PVS-Studio e interpretar sus advertencias
+- proponer casos de prueba y pasos para verificarlos
+- revisar el README y la redacción de la documentación.
 
 Las respuestas generadas por estas herramientas fueron revisadas, probadas y adaptadas antes de incorporarse al proyecto. Las decisiones finales de diseño, implementación e integración fueron realizadas por el equipo.
 
