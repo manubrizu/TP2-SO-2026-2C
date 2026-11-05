@@ -37,6 +37,9 @@ static void wakeParent(PCB *child);
 static void reapOrphanZombies();
 static uint8_t isForegroundJob(PCB *pcb);
 static uint8_t isInForegroundJob(PCB *pcb);
+static uint8_t isDescendantOf(PCB *pcb, pid_t ancestor);
+static void killMarked(const uint8_t marked[MAX_PROCESSES]);
+static int64_t killSingleProcess(pid_t pid);
 
 void initProcesses(){
     for(int i = 0; i < MAX_PROCESSES; i++){
@@ -147,17 +150,16 @@ PCB *getProcess(pid_t pid){
 }
 
 int64_t killProcess(pid_t pid){
-    PCB *pcb = getProcess(pid);
-    if(pcb == NULL || pid == IDLE_PID || pcb->state == ZOMBIE){
+    PCB *root = getProcess(pid);
+    if(root == NULL || pid == IDLE_PID || root->state == ZOMBIE){
         return -1;
     }
 
-    int isCurrent = (pcb == getCurrentProcess());
-    terminateProcess(pcb, KILLED_RETURN);
-
-    if(isCurrent){
-        yield();  //se mata a si mismo (no vuelve)
+    uint8_t inTree[MAX_PROCESSES];
+    for(pid_t p = 0; p < MAX_PROCESSES; p++){
+        inTree[p] = isDescendantOf(getProcess(p), pid);
     }
+    killMarked(inTree);
     return 0;
 }
 
@@ -275,27 +277,13 @@ uint8_t hasForegroundJob(void){
 }
 
 void killForegroundJob(void){
-    PCB *current = getCurrentProcess();
-    uint8_t killCurrent = 0;
     uint8_t inJob[MAX_PROCESSES];
     for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
         inJob[pid] = isInForegroundJob(getProcess(pid));
     }
-    for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
-        PCB *pcb = getProcess(pid);
-        if(!inJob[pid]){
-            continue;
-        }
-        if(pcb == current){
-            killCurrent = 1;  //matarse a si mismo no vuelve, se deja para el final
-            continue;
-        }
-        killProcess(pid);
-    }
-    if(killCurrent){
-        killProcess(current->pid);
-    }
+    killMarked(inJob);
 }
+
 //FUNCIONES PRIVADAS
 
 static uint64_t buildInitialStack(void *stackBase, ProcessEntry entry, uint64_t argc, char ** argv){
@@ -435,6 +423,50 @@ static uint8_t isInForegroundJob(PCB *pcb){
             return 1;
         }
         pcb = getProcess(pcb->parentPid);
+    }
+    return 0;
+}
+
+static uint8_t isDescendantOf(PCB *pcb, pid_t ancestor){
+    while(pcb != NULL){
+        if(pcb->pid == ancestor){
+            return 1;
+        }
+        pcb = getProcess(pcb->parentPid);
+    }
+    return 0;
+}
+
+// mata a los marcados, el actual al final porque matarse a si mismo no vuelve
+static void killMarked(const uint8_t marked[MAX_PROCESSES]){
+    PCB *current = getCurrentProcess();
+    uint8_t killCurrent = 0;
+    for(pid_t pid = 0; pid < MAX_PROCESSES; pid++){
+        if(!marked[pid]){
+            continue;
+        }
+        if(getProcess(pid) == current){
+            killCurrent = 1;
+            continue;
+        }
+        killSingleProcess(pid);
+    }
+    if(killCurrent){
+        killSingleProcess(current->pid);
+    }
+}
+
+static int64_t killSingleProcess(pid_t pid){
+    PCB *pcb = getProcess(pid);
+    if(pcb == NULL || pid == IDLE_PID || pcb->state == ZOMBIE){
+        return -1;
+    }
+
+    int isCurrent = (pcb == getCurrentProcess());
+    terminateProcess(pcb, KILLED_RETURN);
+
+    if(isCurrent){
+        yield();  //se mata a si mismo (no vuelve)
     }
     return 0;
 }
