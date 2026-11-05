@@ -27,8 +27,8 @@ docker run -v "${PWD}:/root" --security-opt seccomp:unconfined -ti agodio/itba-s
 | `make` / `make all` | Compila con el memory manager propio (free list) |
 | `make buddy` | Compila con el buddy system |
 | `make clean` | Borra los archivos generados |
+| `make pvs` | Corre PVS-Studio dentro del contenedor y genera `report.tasks` |
 
-`TODO`: confirmar que los nombres de reglas coinciden con el Makefile final.
 
 ### Ejecución
 
@@ -36,7 +36,7 @@ docker run -v "${PWD}:/root" --security-opt seccomp:unconfined -ti agodio/itba-s
 ./run.sh
 ```
 
-`TODO`: aclarar que `run.sh` corre fuera del contenedor y con cuánta memoria arranca QEMU (el heap del kernel depende del `-m` de QEMU).
+`run.sh` se ejecuta fuera del contenedor (QEMU necesita la interfaz gráfica del host) y arranca QEMU con 512 MB de memoria.
 
 ### Calidad de código
 
@@ -56,6 +56,12 @@ Quedan 6 mensajes que consideramos falsos positivos:
 | `naiveConsole.c` (7) | V1009 | Código base de la cátedra. El buffer se sobreescribe completo en `uintToBase`. |
 | `terminal.c` (19) | V524 | `charWidth` y `charHeight` coinciden porque la fuente es cuadrada de 8x8 (`8 * scale`). |
 
+Con el nivel de severidad más bajo aparecen además avisos informativos (`note`) que también consideramos no problemáticos:
+
+- V566: direcciones fijas convertidas a puntero (`0x400000`, `0x500000`, `0xB8000`), necesarias en un kernel.
+- V776: bucles infinitos intencionales (loader, shell, `mvar`).
+- V525: bloques similares en la tabla de fds de `fd.c`.
+- V576: formato de `printf` en los tests de la cátedra (`test_prio`, `test_sync`, `test_util`).
 ---
 
 ## 2. Instrucciones de replicación
@@ -115,7 +121,7 @@ Un ejemplo corto por requerimiento:
 - Sin sistema de archivos. Los procesos se crean a partir de punteros a función dentro del único binario de userland, y la shell es el primer proceso.
 - Estados: `RUNNING`, `READY`, `BLOCKED`, `ZOMBIE`. El proceso idle es el pid 0 y la shell el pid 1.
 - Un proceso terminado queda `ZOMBIE` hasta que su padre lo recoge con `waitpid`. Los huérfanos se liberan solos.
-- `TODO` describir `argv` (se copian al heap del kernel al crear el proceso).
+- Al crear un proceso, `argc` y `argv` se copian al heap del kernel (el arreglo y cada string). Se le pasan a la función de entrada y se liberan junto con el PCB y la pila cuando el padre recoge al zombie.
 
 ### 3.2 Context switch y scheduler
 
@@ -123,15 +129,15 @@ Un ejemplo corto por requerimiento:
 - La interrupción del timer guarda el estado, pide el próximo proceso al scheduler, cambia `rsp` y retoma con `iretq`.
 - Los cambios voluntarios (`yield`, bloqueos, `waitpid`) usan un vector propio (`int 0x81`) para no sumar ticks falsos ni mandar un EOI de más.
 - Si no hay procesos listos corre idle (`hlt`).
-- Syscalls por `int 0x80`: `TODO` aclarar el convenio de registros.
+- Syscalls por `int 0x80`: el número va en `rax` y los argumentos en `rdi`, `rsi`, `rdx`, `rcx` y `r8`. El resultado vuelve en `rax`.
 
 ### 3.3 Memory managers
 
 - **Free list (propio):** lista ordenada por dirección, first fit, con coalescing al liberar. Ignora `free` de NULL, de punteros fuera del heap, desalineados o ya liberados.
-- **Buddy:** `TODO` describir y **citar la fuente** (preguntar al integrante que lo escribió).
+- **Buddy:** la región se redondea a una potencia de 2 y el bloque mínimo es de 16 bytes. Para cada tamaño hay una lista doblemente enlazada de bloques libres y dos bitmaps (`alloc` y `split`). Al pedir memoria se parte un bloque más grande hasta llegar al tamaño necesario, y al liberar se fusiona con su buddy si también está libre.
 - Se elige en compilación (`make` o `make buddy`).
 - **Memoria de los procesos (`malloc`/`free` de userland):** pasa por una capa del kernel (`userMemory`) que está arriba del memory manager y funciona igual con los dos. Cada pedido reserva 32 bytes extra al principio para un nodo con el dueño, un número mágico y los enlaces de una lista doblemente enlazada por proceso. Al morir un proceso (por `exit`, `kill`, Ctrl+C o una excepción) se liberan todos sus bloques pendientes, sin esperar a que el padre haga `waitpid`. `free` rechaza punteros inválidos, ya liberados o de otro proceso. Lo que reserva el kernel para sí mismo (PCB, stacks, `argv`) no pasa por esta capa.
-- `TODO`: documentar que el heap está en una dirección fija y su tamaño depende de la memoria de QEMU.
+- El heap del kernel empieza en la dirección fija `0x600000` y mide 256 MB, por lo que entra en los 512 MB con los que se lanza QEMU.
 
 ### 3.4 Semáforos
 
@@ -142,10 +148,10 @@ Un ejemplo corto por requerimiento:
 
 ### 3.5 Pipes y file descriptors
 
-- Cada proceso tiene su propia tabla de file descriptors. Por defecto 0 es la entrada y 1 la salida de la terminal, y los hijos heredan la tabla del padre.
-- Un pipe es un buffer circular de <N> bytes con contadores de lectores y escritores. Hay como máximo <MAX> pipes.
+- Cada proceso tiene una tabla de 8 file descriptors. Por defecto 0 es la entrada y 1 la salida de la terminal, y los hijos heredan la tabla del padre.
+- Un pipe es un buffer circular de 1024 bytes con contadores de lectores y escritores. Hay como máximo 32 pipes.
 - `read` bloquea (sin espera activa) mientras el pipe está vacío y quedan escritores. Si está vacío y no quedan escritores devuelve 0 (EOF).
-- `write` bloquea mientras el pipe está lleno y falla (valor de retorno negativo) si no quedan lectores.
+- `write` bloquea mientras el pipe está lleno y falla (valor negativo) si no quedan lectores.
 - Cuando un proceso muere se cierran sus fds, así que el otro extremo recibe EOF o error.
 - Los programas leen y escriben siempre por fd, sin distinguir si es terminal o pipe.
 - También existen pipes con nombre (`pipe_writer`, `pipe_reader`, `test_pipe`) para comunicar procesos no relacionados.
@@ -173,13 +179,17 @@ Un ejemplo corto por requerimiento:
 - Matar un proceso que tiene un permiso de semáforo tomado puede dejar a los demás bloqueados.
 - La salida de procesos en background se mezcla con lo que se tipea (una sola terminal).
 - Máximo de 64 procesos y 64 semáforos.
+- Máximo de 32 pipes (con buffer de 1024 bytes cada uno) y 8 file descriptors por proceso.
+- Solo se admite un pipe por comando (`cmd1 | cmd2`). No hay cadenas de tres o más procesos.
+- Solo el proceso en foreground puede leer del teclado. Los demás reciben EOF.
+- El driver de teclado no hace eco. Cada programa se encarga de mostrar lo que lee, por lo que `wc` no muestra nada hasta recibir `Ctrl+D`.
 - `mvar` admite hasta 26 escritores y 26 lectores.
+- Todos los procesos corren en ring 0 y comparten el espacio de direcciones, así que no hay protección de memoria entre procesos ni respecto del kernel.
+- Cada proceso tiene una pila fija de 8 KB.
+- El heap del kernel es de 256 MB y está en una dirección fija, por lo que requiere lanzar QEMU con al menos 512 MB (`-m 512`).
 - Cada `malloc` ocupa 32 bytes más que lo pedido (el nodo de registro). Con el buddy, si el pedido es justo una potencia de 2, esos 32 bytes hacen que se reserve el doble (por ejemplo, `malloc(4096)` ocupa 8192).
 - La memoria de un `malloc` pertenece al proceso que la pidió: si se le pasa el puntero a otro proceso y el dueño muere, el puntero queda inválido.
-- `TODO` (pendiente): `mem` todavía cuenta los 32 bytes de cada nodo como memoria ocupada en lugar de overhead.
-- Solo se admite un pipe por comando.
-- Sólo el proceso en foreground lee del teclado. Los demás reciben EOF.
-- La barra `|` se escribe con la tecla a la izquierda del `1` (`` ` `` en teclado inglés, `º` en español).
+- `mem` cuenta los 32 bytes de cada nodo de registro como memoria ocupada en lugar de overhead.
 
 ---
 
