@@ -66,6 +66,9 @@ uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3,
             return (uint64_t) unblockProcess((pid_t) arg1);
 
         case SYS_NICE:
+            if (arg2 > HIGHEST_PRIORITY) {
+                return (uint64_t) -1;
+            }
             return (uint64_t) setPriority((pid_t) arg1, (uint8_t) arg2);
 
         case SYS_YIELD:
