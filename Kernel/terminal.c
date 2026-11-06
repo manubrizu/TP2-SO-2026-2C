@@ -17,7 +17,7 @@ static uint64_t charWidth() {
 }
 
 static uint64_t charHeight() {
-    return 8 * scale;
+    return charWidth();
 }
 
 static uint64_t lineHeight() {
