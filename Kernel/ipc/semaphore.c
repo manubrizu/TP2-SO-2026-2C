@@ -298,7 +298,7 @@ void semRemoveWaiter(PCB *pcb) {
     int64_t index = pcb->waitingSemaphore;
     Semaphore *sem = &semaphores[index];
     acquire(&sem->lock);
-    if (sem->active && pcb->waitingSemaphore == index) {
+    if (sem->active) {
         removeFromQueue(sem, pcb->pid);
         if (pcb->waitSemaphoreResult == WAIT_ACQUIRED) { // ya tenia el permiso, se lo pasa a otro
             postLocked(sem, index);
