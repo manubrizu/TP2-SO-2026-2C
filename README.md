@@ -87,7 +87,7 @@ Con el nivel de severidad más bajo aparecen además avisos informativos (`note`
 
 | Test | Parámetros | Qué prueba |
 |---|---|---|
-| `test_mm` | `<max_memory>` | Estrés del memory manager |
+| `test_mm` | `<max_memory>` | Estrés del memory manager `max_memory` en bytes. Si supera el máximo permitido (la mitad de la memoria libre menos 1 MB), imprime el máximo y no se ejecuta |
 | `test_proc` | `<max_processes>` | Creación, bloqueo y muerte de procesos |
 | `test_prio` | `<max_value>` | Prioridades del scheduler |
 | `test_sync` | `<n> <use_sem>` | Sincronización con y sin semáforos |
@@ -137,6 +137,7 @@ Un ejemplo corto por requerimiento:
 - Se elige en compilación (`make` o `make buddy`).
 - **Memoria de los procesos (`malloc`/`free` de userland):** pasa por una capa del kernel (`userMemory`) que está arriba del memory manager y funciona igual con los dos. Cada pedido reserva 32 bytes extra al principio para un nodo con el dueño, un número mágico y los enlaces de una lista doblemente enlazada por proceso. Al morir un proceso (por `exit`, `kill`, Ctrl+C o una excepción) se liberan todos sus bloques pendientes, sin esperar a que el padre haga `waitpid`. `free` rechaza punteros inválidos, ya liberados o de otro proceso. Lo que reserva el kernel para sí mismo (PCB, stacks, `argv`) no pasa por esta capa.
 - El heap del kernel empieza en la dirección fija `0x600000` y mide 256 MB, por lo que entra en los 512 MB con los que se lanza QEMU.
+- **Máximo de `test_mm`:** el test calcula su máximo como la mitad de la memoria libre menos 1 MB. La mitad cubre el peor caso del buddy, donde cada pedido se redondea a la potencia de 2 siguiente y puede ocupar casi el doble. El MB de reserva deja lugar para crear procesos (PCB y stack) y para el `malloc` de `ps`. Es un límite conservador que vale para los dos memory managers.
 
 ### 3.4 Semáforos
 
@@ -189,6 +190,7 @@ Un ejemplo corto por requerimiento:
 - Cada `malloc` ocupa 32 bytes más que lo pedido (el nodo de registro). Con el buddy, si el pedido es justo una potencia de 2, esos 32 bytes hacen que se reserve el doble (por ejemplo, `malloc(4096)` ocupa 8192).
 - La memoria de un `malloc` pertenece al proceso que la pidió: si se le pasa el puntero a otro proceso y el dueño muere, el puntero queda inválido.
 - `mem` cuenta los 32 bytes de cada nodo de registro como memoria ocupada en lugar de overhead.
+- El máximo de `test_mm` se calcula con la memoria libre al momento de arrancar, no la reserva. Varios `test_mm` simultáneos en background pueden agotar el heap entre todos (sobre todo con el buddy), y en ese caso no se pueden crear procesos nuevos, ni siquiera `kill`. Un `test_mm` en foreground siempre se puede cortar con `Ctrl+C`, porque no necesita memoria.
 
 ---
 
@@ -202,6 +204,7 @@ Un ejemplo corto por requerimiento:
 | Al matar un proceso (`kill` o Ctrl+C), la memoria que había pedido con `malloc` no se liberaba: cortar `test_mm 1000000` perdía ~1 MB cada vez | Capa `userMemory`: cada `malloc` queda registrado a nombre del proceso y se libera todo lo pendiente cuando el proceso muere |
 | `block` sobre un proceso bloqueado por un semáforo, pipe o teclado lo despertaba antes de tiempo | Flag `manuallyBlocked` en el PCB: `block` solo bloquea procesos listos y `unblock` solo desbloquea los bloqueados manualmente |
 | El carácter `|` se dibujaba cortado en pantalla | Se corrigió el glifo en la fuente del kernel (`font.c`) |
+| `test_mm` con más memoria que la disponible se quedaba reintentando `malloc` para siempre con casi todo el heap tomado, y no se podían crear procesos (ni `ps` ni `kill`) | `test_mm` calcula un máximo según la memoria libre y no se ejecuta si el pedido lo supera |
 
 ---
 
@@ -209,7 +212,7 @@ Un ejemplo corto por requerimiento:
 
 ### Código de terceros
 
-- Tests de la cátedra: `test_mm`, `test_proc`, `test_prio`, `test_sync` y utilidades (`test_util`), sin modificar salvo el cableado en `syscall.c`.
+- Tests de la cátedra: `test_mm`, `test_proc`, `test_prio`, `test_sync` y utilidades (`test_util`), Se modificó el cableado en `syscall.c` (se agregó `my_mem_free`) y en `test_mm` se agregó la validación del máximo de memoria; el resto del código está sin modificar. 
 - Kernel base: x64BareBones, Pure64 y BMFS.
 - Buddy system (`Kernel/memory/buddy.c`): la idea y la estructura (listas de bloques libres por tamaño y bitmaps `alloc` y `split`) se tomaron del buddy allocator de xv6 [xv6](https://github.com/mit-pdos/xv6-riscv-fall19/blob/alloc/kernel/buddy.c). Se adaptó a la interfaz `MemoryManagerADT` del TP, se usaron listas doblemente enlazadas y se agregó el conteo de memoria usada y overhead para `mem`.
 - Free list (`Kernel/memory/mm.c`): el esquema (lista de bloques libres ordenada por dirección, first fit, split y coalescing de bloques contiguos) se basó en el `heap_4` de FreeRTOS descrito en [Memory management](https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/09-Memory-management/01-Memory-management). La implementación es propia y está adaptada a la interfaz `MemoryManagerADT` del TP.
