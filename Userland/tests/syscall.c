@@ -57,3 +57,9 @@ int64_t my_yield() {
 int64_t my_wait(int64_t pid) {
   return sys_waitpid(pid);
 }
+
+uint64_t my_mem_free(){
+  MemStatus st;
+  sys_mem_status(&st);
+  return st.free;
+}
