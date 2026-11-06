@@ -73,10 +73,10 @@ Con el nivel de severidad más bajo aparecen además avisos informativos (`note`
 | `clear` | - | Limpia la pantalla |
 | `mem` | - | Muestra el estado de la memoria (total, ocupada, libre, bloques, overhead) |
 | `ps` | - | Lista los procesos con pid, padre, prioridad, foreground, estado, SP y BP |
-| `loop` | `[segundos]` | Imprime su pid cada N segundos (espera activa) |
-| `kill` | `<pid>` | Mata un proceso |
-| `nice` | `<pid> <0-2>` | Cambia la prioridad de un proceso |
-| `block` | `<pid>` | Alterna un proceso entre bloqueado y listo |
+| `loop` | `[segundos]` | Imprime su pid cada N segundos (1 por defecto). Espera activa: consulta el tiempo y cede el CPU (`yield`) en cada vuelta, sin bloquearse. |
+| `kill` | `<pid>` | Mata un proceso **y a todos sus descendientes**. No se puede matar a la shell ni a idle |
+| `nice` | `<pid> <0-2>` | Cambia la prioridad de un proceso: 0 es la más baja, 1 la por defecto y 2 la más alta |
+| `block` | `<pid>` | Alterna un proceso entre bloqueado y listo. No se puede bloquear a la shell ni a idle |
 | `cat` | - | Imprime el input tal como lo recibe |
 | `wc` | - | Cuenta las líneas del input |
 | `filter` | - | Imprime el input sin las vocales |
@@ -90,8 +90,8 @@ Con el nivel de severidad más bajo aparecen además avisos informativos (`note`
 
 | Test | Parámetros | Qué prueba |
 |---|---|---|
-| `test_mm` | `<max_memory>` | Estrés del memory manager `max_memory` en bytes. Si supera el máximo permitido (la mitad de la memoria libre menos 1 MB), imprime el máximo y no se ejecuta |
-| `test_proc` | `<max_processes>` | Creación, bloqueo y muerte de procesos |
+| `test_mm` | `<max_memory>` | Estrés del memory manager. `max_memory` en bytes. Si supera el máximo permitido (la mitad de la memoria libre menos 1 MB), imprime el máximo y no se ejecuta |
+| `test_proc` | `<max_processes>` | Creación, bloqueo y muerte de procesos. Hay como máximo 64 procesos en total, contando la shell, idle y los que ya estén corriendo |
 | `test_prio` | `<max_value>` | Prioridades del scheduler |
 | `test_sync` | `<n> <use_sem>` | Crea 2 pares de procesos (cantidad fija en el test de la cátedra) que incrementan y decrementan `n` veces una variable global. Con `use_sem` = 1 usa semáforos y el valor final es 0; con 0 el resultado varía entre ejecuciones |
 
@@ -110,7 +110,6 @@ Un ejemplo corto por requerimiento:
 - **Procesos:** `loop 2 &`, `ps`, `block <pid>`, `ps`, `kill <pid>`.
 - **Prioridades:** `loop 1 &` dos veces, `ps`, `nice <pid> 0`, `ps` (cambia la prioridad en la tabla).
 - **Semáforos:** `mvar 2 2`. Cada letra que escribe un escritor la lee exactamente un lector (se ve como `R1:A R2:B ...`): nunca se pierde ni se lee dos veces un valor, porque escritores y lectores se sincronizan con los semáforos `mvar_empty` y `mvar_full`. Matar un escritor con `kill <pid>`: los demás siguen funcionando.
-- **mvar:** `mvar 2 2`, después matar un escritor o un lector con `kill`.
 - **Pipes:** `cat | wc`, escribir unas líneas y terminar con `Ctrl+D` (`wc` muestra la cantidad).
 - **Pipes con nombre (procesos no relacionados):** `pipe_writer canal hola 3 &` y después `pipe_reader canal`. El escritor queda esperando en background hasta que aparece un lector; el lector imprime `hola` tres veces y termina cuando el escritor cierra el pipe.
 - **Background y foreground:** `loop 3 &` deja la shell libre para seguir escribiendo comandos y se lo termina con `kill <pid>`. `loop 3` sin `&` toma el foreground y se corta con `Ctrl+C`.
@@ -126,10 +125,11 @@ Un ejemplo corto por requerimiento:
 - Estados: `RUNNING`, `READY`, `BLOCKED`, `ZOMBIE`. El proceso idle es el pid 0 y la shell el pid 1.
 - Un proceso terminado queda `ZOMBIE` hasta que su padre lo recoge con `waitpid`. Los huérfanos se liberan solos.
 - Al crear un proceso, `argc` y `argv` se copian al heap del kernel (el arreglo y cada string). Se le pasan a la función de entrada y se liberan junto con el PCB y la pila cuando el padre recoge al zombie.
+- `kill` y `Ctrl+C` matan al proceso y a todos sus descendientes.
 
 ### 3.2 Context switch y scheduler
 
-- Round Robin con 3 niveles de prioridad. El quantum es `prioridad + 1` ticks.
+- Round Robin con 3 niveles de prioridad: 0 (la más baja), 1 (por defecto) y 2 (la más alta). El quantum es `prioridad + 1` ticks. No hay inanición: se recorren todos los procesos listos y la prioridad solo cambia cuánto dura cada turno.
 - La interrupción del timer guarda el estado, pide el próximo proceso al scheduler, cambia `rsp` y retoma con `iretq`.
 - Los cambios voluntarios (`yield`, bloqueos, `waitpid`) usan un vector propio (`int 0x81`) para no sumar ticks falsos ni mandar un EOI de más.
 - Si no hay procesos listos corre idle (`hlt`).
@@ -150,16 +150,18 @@ Un ejemplo corto por requerimiento:
 - `wait` bloquea sin espera activa y `post` le pasa el permiso directamente al primero de la cola.
 - Si un proceso muere, se lo saca de las colas y se cierran sus aperturas.
 - El semáforo se destruye cuando se cierra la última apertura.
+- Procesos no relacionados comparten un semáforo abriéndolo con el mismo nombre (`sem_open`).
 
 ### 3.5 Pipes y file descriptors
 
-- Cada proceso tiene una tabla de 8 file descriptors. Por defecto 0 es la entrada y 1 la salida de la terminal, y los hijos heredan la tabla del padre.
+- Cada proceso tiene una tabla de 8 file descriptors. Por defecto 0 es la entrada y 1 la salida de la terminal, y los hijos heredan los fds 0, 1 y 2 del padre (no el resto, para que no queden extremos de pipe abiertos que impidan el EOF).
 - Un pipe es un buffer circular de 1024 bytes con contadores de lectores y escritores. Hay como máximo 32 pipes.
 - `read` bloquea (sin espera activa) mientras el pipe está vacío y quedan escritores. Si está vacío y no quedan escritores devuelve 0 (EOF).
 - `write` bloquea mientras el pipe está lleno y falla (valor negativo) si no quedan lectores.
 - Cuando un proceso muere se cierran sus fds, así que el otro extremo recibe EOF o error.
 - Los programas leen y escriben siempre por fd, sin distinguir si es terminal o pipe.
 - También existen pipes con nombre (`pipe_writer` y `pipe_reader`) para comunicar procesos no relacionados.
+- Pipes con nombre: abrir un extremo bloquea hasta que se abra el opuesto (como un FIFO de Unix). El pipe se libera cuando se cierran todos sus extremos.
 
 ### 3.6 Drivers y shell
 
@@ -167,8 +169,10 @@ Un ejemplo corto por requerimiento:
 - Lectura de teclado bloqueante. Solo el proceso en foreground lee.
 - Parseo: si el comando termina en `&` se lanza en background. Si contiene `|` se divide en dos comandos conectados por un pipe (solo se admite uno).
 - La shell lanza los procesos con su stdin y stdout ya configurados. Al terminar un proceso en background imprime `[pid] terminado`.
-- `Ctrl+C` mata al proceso en foreground y `Ctrl+D` le envía EOF. Ninguno afecta a la shell.
+- `Ctrl+C` mata al proceso en foreground y a sus descendientes, y `Ctrl+D` le envía EOF. Ninguno afecta a la shell.
 - El driver de teclado no hace eco. Lo hace cada programa (la shell al leer una línea, `cat` al imprimir lo que lee).
+- En `cmd1 | cmd2` sin `&` los dos procesos van en foreground y del teclado lee `cmd1`. Cuando termina el proceso en foreground, el teclado vuelve a su padre.
+- `Ctrl+D` en el prompt no hace nada, y la shell descarta los EOF que dejó en el buffer un programa anterior.
 
 ### 3.7 mvar
 
@@ -196,6 +200,12 @@ Un ejemplo corto por requerimiento:
 - La memoria de un `malloc` pertenece al proceso que la pidió: si se le pasa el puntero a otro proceso y el dueño muere, el puntero queda inválido.
 - `mem` cuenta los 32 bytes de cada nodo de registro como memoria ocupada en lugar de overhead.
 - El máximo de `test_mm` se calcula con la memoria libre al momento de arrancar, no la reserva. Varios `test_mm` simultáneos en background pueden agotar el heap entre todos (sobre todo con el buddy), y en ese caso no se pueden crear procesos nuevos, ni siquiera `kill`. Un `test_mm` en foreground siempre se puede cortar con `Ctrl+C`, porque no necesita memoria.
+- Las variables globales de userland son compartidas: dos `test_sync` o dos `mvar` simultáneos se pisan (mismas variables y mismos nombres de semáforo).
+- No se detecta el stack overflow (no hay página de guarda): un proceso que pase los 8 KB pisa sin aviso otros bloques del heap.
+- Solo se manejan las excepciones `#DE` y `#UD`. Cualquier otra (por ejemplo `#GP` o `#PF`) reinicia QEMU.
+- El kernel (PCB, stacks) y los `malloc` de los procesos usan el mismo heap: si los procesos lo agotan, no se pueden crear procesos nuevos.
+- Los tests de la cátedra con parámetros inválidos terminan sin imprimir nada (comportamiento original de los tests).
+
 
 ---
 
@@ -208,8 +218,11 @@ Un ejemplo corto por requerimiento:
 | Matar o bloquear la shell dejaba el sistema sin respuesta | Se rechaza `kill` y `block` sobre el pid de la shell en el dispatcher |
 | Al matar un proceso (`kill` o Ctrl+C), la memoria que había pedido con `malloc` no se liberaba: cortar `test_mm 1000000` perdía ~1 MB cada vez | Capa `userMemory`: cada `malloc` queda registrado a nombre del proceso y se libera todo lo pendiente cuando el proceso muere |
 | `block` sobre un proceso bloqueado por un semáforo, pipe o teclado lo despertaba antes de tiempo | Flag `manuallyBlocked` en el PCB: `block` solo bloquea procesos listos y `unblock` solo desbloquea los bloqueados manualmente |
-| El carácter `|` se dibujaba cortado en pantalla | Se corrigió el glifo en la fuente del kernel (`font.c`) |
+| El carácter `\|` se dibujaba cortado en pantalla | Se corrigió el glifo en la fuente del kernel (`font.c`) |
 | `test_mm` con más memoria que la disponible se quedaba reintentando `malloc` para siempre con casi todo el heap tomado, y no se podían crear procesos (ni `ps` ni `kill`) | `test_mm` calcula un máximo según la memoria libre y no se ejecuta si el pedido lo supera |
+| `Ctrl+C` mataba al proceso en foreground, pero sus hijos seguían corriendo | Se mata a todo el árbol del proceso en foreground |
+| `kill` dejaba vivos a los descendientes | `kill` mata todo el subárbol, dejando al proceso actual para el final |
+| Un `Ctrl+D` que el programa en foreground no consumía le llegaba después a la shell como EOF | La shell descarta los EOF viejos del buffer de teclado |
 
 ---
 
