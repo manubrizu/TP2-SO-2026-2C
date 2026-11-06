@@ -45,14 +45,11 @@ docker run -v "${PWD}:/root" --security-opt seccomp:unconfined -ti agodio/itba-s
 
 Se analizó el proyecto con PVS-Studio (excluyendo `Bootloader` y `Toolchain` por ser código de Arqui).
 
-Quedan 6 mensajes que consideramos falsos positivos:
+Quedan 4 mensajes que consideramos falsos positivos:
 
 | Archivo | Código | Justificación |
 |---|---|---|
-| `pipe.c` (117, 144, 165) y `process.c` (210) | V1044 | No son esperas activas. El proceso se bloquea y cede la CPU, y al despertar vuelve a verificar la condición porque otro proceso pudo ganarle el recurso. |
-| `semaphore.c` (301) | V560 | Re-chequeo defensivo de `waitingSemaphore` luego de tomar los locks. |
-| `naiveConsole.c` (7) | V1009 | Código base de la cátedra. El buffer se sobreescribe completo en `uintToBase`. |
-| `terminal.c` (19) | V524 | `charWidth` y `charHeight` coinciden porque la fuente es cuadrada de 8x8 (`8 * scale`). |
+| `pipe.c` (117, 144, 165) y `process.c` (210) | V1044 | No son esperas activas. El proceso se bloquea y cede la CPU, y al despertar vuelve a verificar la condición porque otro proceso pudo ganarle el recurso. PVS no puede ver que la condición la modifica otro proceso. |
 
 Con el nivel de severidad más bajo aparecen además avisos informativos (`note`) que también consideramos no problemáticos:
 
