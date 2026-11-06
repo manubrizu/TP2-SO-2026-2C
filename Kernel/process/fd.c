@@ -188,6 +188,9 @@ static int64_t readFromTerminal(PCB *pcb, char *buffer, uint64_t count){
     }
 
     char c = keyboardRead();
+    while(c == KEYBOARD_EOF_MARKER && pcb->pid == SHELL_PID){ // la shell ignora EOF viejo
+        c = keyboardRead(); // cuando el buffer esta vacio bloquea al proceso, no es espera activa
+    }
     if(c == KEYBOARD_EOF_MARKER){
         return 0;
     }
