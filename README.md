@@ -49,7 +49,7 @@ Quedan 6 mensajes que consideramos falsos positivos:
 
 | Archivo | Código | Justificación |
 |---|---|---|
-| `pipe.c` (117, 144, 165) y `process.c` (208) | V1044 | No son esperas activas. El proceso se bloquea y cede la CPU, y al despertar vuelve a verificar la condición porque otro proceso pudo ganarle el recurso. |
+| `pipe.c` (117, 144, 165) y `process.c` (210) | V1044 | No son esperas activas. El proceso se bloquea y cede la CPU, y al despertar vuelve a verificar la condición porque otro proceso pudo ganarle el recurso. |
 | `semaphore.c` (301) | V560 | Re-chequeo defensivo de `waitingSemaphore` luego de tomar los locks. |
 | `naiveConsole.c` (7) | V1009 | Código base de la cátedra. El buffer se sobreescribe completo en `uintToBase`. |
 | `terminal.c` (19) | V524 | `charWidth` y `charHeight` coinciden porque la fuente es cuadrada de 8x8 (`8 * scale`). |
@@ -82,6 +82,9 @@ Con el nivel de severidad más bajo aparecen además avisos informativos (`note`
 | `filter` | - | Imprime el input sin las vocales |
 | `mvar` | `<escritores> <lectores>` | Problema de múltiples lectores y escritores sobre una variable compartida |
 | `divzero`, `invalidopcode` | - | Provocan excepciones para probar su manejo |
+| `test_pipe` | - | Prueba los pipes: lectura/escritura, EOF sin escritores, error sin lectores y redirección del stdout de un hijo |
+| `pipe_writer` | `<nombre> <texto> [veces]` | Abre el pipe con nombre para escritura (espera a que haya un lector) y escribe `texto` seguido de un salto de línea `veces` veces (por defecto 5). Al terminar lo cierra y el lector recibe EOF |
+| `pipe_reader` | `<nombre>` | Abre el pipe con nombre para lectura (espera a que haya un escritor) e imprime todo lo que recibe hasta EOF |
 
 ### Tests
 
@@ -90,7 +93,7 @@ Con el nivel de severidad más bajo aparecen además avisos informativos (`note`
 | `test_mm` | `<max_memory>` | Estrés del memory manager `max_memory` en bytes. Si supera el máximo permitido (la mitad de la memoria libre menos 1 MB), imprime el máximo y no se ejecuta |
 | `test_proc` | `<max_processes>` | Creación, bloqueo y muerte de procesos |
 | `test_prio` | `<max_value>` | Prioridades del scheduler |
-| `test_sync` | `<n> <use_sem>` | Sincronización con y sin semáforos |
+| `test_sync` | `<n> <use_sem>` | Crea 2 pares de procesos (cantidad fija en el test de la cátedra) que incrementan y decrementan `n` veces una variable global. Con `use_sem` = 1 usa semáforos y el valor final es 0; con 0 el resultado varía entre ejecuciones |
 
 ### Background, pipes y teclas especiales
 
@@ -103,12 +106,14 @@ Con el nivel de severidad más bajo aparecen además avisos informativos (`note`
 
 Un ejemplo corto por requerimiento:
 
-- **Memoria:** `mem`, correr `test_mm 1000000 &`, volver a correr `mem`.
+- **Memoria:** `mem`, después `loop 1 &` dos veces y de nuevo `mem`: aumenta la memoria ocupada, porque cada proceso reserva su PCB y su pila de 8 KB. Matar los dos `loop` con `kill <pid>` y correr `mem` otra vez: la memoria vuelve al valor inicial.
 - **Procesos:** `loop 2 &`, `ps`, `block <pid>`, `ps`, `kill <pid>`.
 - **Prioridades:** `loop 1 &` dos veces, `ps`, `nice <pid> 0`, `ps` (cambia la prioridad en la tabla).
-- **Semáforos:** `test_sync 100 0` (valor final distinto de 0) y `test_sync 100 1` (siempre 0).
+- **Semáforos:** `mvar 2 2`. Cada letra que escribe un escritor la lee exactamente un lector (se ve como `R1:A R2:B ...`): nunca se pierde ni se lee dos veces un valor, porque escritores y lectores se sincronizan con los semáforos `mvar_empty` y `mvar_full`. Matar un escritor con `kill <pid>`: los demás siguen funcionando.
 - **mvar:** `mvar 2 2`, después matar un escritor o un lector con `kill`.
 - **Pipes:** `cat | wc`, escribir unas líneas y terminar con `Ctrl+D` (`wc` muestra la cantidad).
+- **Pipes con nombre (procesos no relacionados):** `pipe_writer canal hola 3 &` y después `pipe_reader canal`. El escritor queda esperando en background hasta que aparece un lector; el lector imprime `hola` tres veces y termina cuando el escritor cierra el pipe.
+- **Background y foreground:** `loop 3 &` deja la shell libre para seguir escribiendo comandos y se lo termina con `kill <pid>`. `loop 3` sin `&` toma el foreground y se corta con `Ctrl+C`.
 
 ---
 
@@ -154,7 +159,7 @@ Un ejemplo corto por requerimiento:
 - `write` bloquea mientras el pipe está lleno y falla (valor negativo) si no quedan lectores.
 - Cuando un proceso muere se cierran sus fds, así que el otro extremo recibe EOF o error.
 - Los programas leen y escriben siempre por fd, sin distinguir si es terminal o pipe.
-- También existen pipes con nombre (`pipe_writer`, `pipe_reader`, `test_pipe`) para comunicar procesos no relacionados.
+- También existen pipes con nombre (`pipe_writer` y `pipe_reader`) para comunicar procesos no relacionados.
 
 ### 3.6 Drivers y shell
 
@@ -212,7 +217,7 @@ Un ejemplo corto por requerimiento:
 
 ### Código de terceros
 
-- Tests de la cátedra: `test_mm`, `test_proc`, `test_prio`, `test_sync` y utilidades (`test_util`), Se modificó el cableado en `syscall.c` (se agregó `my_mem_free`) y en `test_mm` se agregó la validación del máximo de memoria; el resto del código está sin modificar. 
+- Tests de la cátedra: `test_mm`, `test_proc`, `test_prio`, `test_sync` y utilidades (`test_util`). Se modificó el cableado en `syscall.c` (se agregó `my_mem_free`) y en `test_mm` se agregó la validación del máximo de memoria; el resto del código está sin modificar. 
 - Kernel base: x64BareBones, Pure64 y BMFS.
 - Buddy system (`Kernel/memory/buddy.c`): la idea y la estructura (listas de bloques libres por tamaño y bitmaps `alloc` y `split`) se tomaron del buddy allocator de xv6 [xv6](https://github.com/mit-pdos/xv6-riscv-fall19/blob/alloc/kernel/buddy.c). Se adaptó a la interfaz `MemoryManagerADT` del TP, se usaron listas doblemente enlazadas y se agregó el conteo de memoria usada y overhead para `mem`.
 - Free list (`Kernel/memory/mm.c`): el esquema (lista de bloques libres ordenada por dirección, first fit, split y coalescing de bloques contiguos) se basó en el `heap_4` de FreeRTOS descrito en [Memory management](https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/09-Memory-management/01-Memory-management). La implementación es propia y está adaptada a la interfaz `MemoryManagerADT` del TP.

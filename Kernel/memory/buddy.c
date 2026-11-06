@@ -361,7 +361,6 @@ static void splitBlock(MemoryManagerADT mm, unsigned char *block, size_t order, 
     }
 }
 
-// TODO: le falta protección de concurrencia
 void *allocMemory(MemoryManagerADT restrict mm, size_t memoryToAllocate) {
     if (mm == NULL || memoryToAllocate == 0 || memoryToAllocate > mm->capacity) {
         return NULL;
@@ -396,7 +395,6 @@ static size_t findAllocatedOrder(MemoryManagerADT mm, const void *block) {
     return mm->count - 1;
 }
 
-// TODO: le falta protección de concurrencia
 void freeMemory(MemoryManagerADT mm, void *ptr) {
     if (mm == NULL || ptr == NULL) {
         return;
@@ -445,7 +443,6 @@ void freeMemory(MemoryManagerADT mm, void *ptr) {
     mm->usedBlocks--;
 }
 
-// TODO: le falta protección de concurrencia
 void memoryStatus(MemoryManagerADT mm, MemoryStatus *out) {
     if (out == NULL) {
         return;
