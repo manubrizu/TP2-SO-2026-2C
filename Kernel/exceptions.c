@@ -20,5 +20,12 @@ void exceptionDispatcher(uint64_t exception) {
 
     printRegisters(&exceptionRegs);
 
-    killProcess(getPid());
+    pid_t pid = getPid();
+    if (pid == IDLE_PID || pid == SHELL_PID) {
+        terminalWrite("Excepcion en un proceso del sistema. Sistema detenido.\n");
+        while (1) {
+            __asm__ volatile ("cli; hlt");
+        }
+    }
+    killProcess(pid);
 }

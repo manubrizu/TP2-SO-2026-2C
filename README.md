@@ -202,7 +202,7 @@ Un ejemplo corto por requerimiento:
 - Solo se manejan las excepciones `#DE` y `#UD`. Cualquier otra (por ejemplo `#GP` o `#PF`) reinicia QEMU.
 - El kernel (PCB, stacks) y los `malloc` de los procesos usan el mismo heap: si los procesos lo agotan, no se pueden crear procesos nuevos.
 - Los tests de la cátedra con parámetros inválidos terminan sin imprimir nada (comportamiento original de los tests).
-
+- Si ocurre una excepción en la shell o en idle (no pasa con los comandos actuales, pero podría pasar por un bug o porque otro proceso pise su memoria), el kernel muestra los registros y detiene el sistema, porque esos procesos no se pueden matar.
 
 ---
 
