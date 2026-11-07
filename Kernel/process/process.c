@@ -192,7 +192,7 @@ int64_t unblockProcess(pid_t pid){
 
 int64_t setPriority(pid_t pid, uint8_t priority){
     PCB *pcb = getProcess(pid);
-    if(pcb == NULL || pcb->state == ZOMBIE || priority > HIGHEST_PRIORITY){
+    if(pcb == NULL || pid == IDLE_PID || pcb->state == ZOMBIE || priority > HIGHEST_PRIORITY){
         return -1;
     }
 

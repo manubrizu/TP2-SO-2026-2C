@@ -83,7 +83,7 @@ static uint64_t sysUnblock(uint64_t pid, uint64_t a2, uint64_t a3, uint64_t a4, 
 }
 
 static uint64_t sysNice(uint64_t pid, uint64_t priority, uint64_t a3, uint64_t a4, uint64_t a5){
-    if(priority > HIGHEST_PRIORITY){
+    if(priority > HIGHEST_PRIORITY || (pid_t) pid == SHELL_PID){
         return SYSCALL_ERROR;
     }
     return (uint64_t) setPriority((pid_t) pid, (uint8_t) priority);
