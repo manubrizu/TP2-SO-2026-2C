@@ -45,11 +45,13 @@ docker run -v "${PWD}:/root" --security-opt seccomp:unconfined -ti agodio/itba-s
 
 Se analizó el proyecto con PVS-Studio (excluyendo `Bootloader` y `Toolchain` por ser código de Arqui).
 
-Quedan 4 mensajes que consideramos falsos positivos:
+Quedan 5 mensajes que consideramos falsos positivos:
 
 | Archivo | Código | Justificación |
 |---|---|---|
 | `pipe.c` (117, 144, 165) y `process.c` (210) | V1044 | No son esperas activas. El proceso se bloquea y cede la CPU, y al despertar vuelve a verificar la condición porque otro proceso pudo ganarle el recurso. PVS no puede ver que la condición la modifica otro proceso. |
+| `naiveConsole.c` (7) | V1009 | Código base de la cátedra. El buffer se sobreescribe completo en `uintToBase`. |
+
 
 Con el nivel de severidad más bajo aparecen además avisos informativos (`note`) que también consideramos no problemáticos:
 
@@ -72,7 +74,7 @@ Con el nivel de severidad más bajo aparecen además avisos informativos (`note`
 | `ps` | - | Lista los procesos con pid, padre, prioridad, foreground, estado, SP y BP |
 | `loop` | `[segundos]` | Imprime su pid cada N segundos (1 por defecto). Espera activa: consulta el tiempo y cede el CPU (`yield`) en cada vuelta, sin bloquearse. |
 | `kill` | `<pid>` | Mata un proceso **y a todos sus descendientes**. No se puede matar a la shell ni a idle |
-| `nice` | `<pid> <0-2>` | Cambia la prioridad de un proceso: 0 es la más baja, 1 la por defecto y 2 la más alta |
+| `nice` | `<pid> <0-2>` | Cambia la prioridad de un proceso: 0 es la más baja, 1 la por defecto y 2 la más alta. No se puede cambiar la prioridad de la shell ni de idle |
 | `block` | `<pid>` | Alterna un proceso entre bloqueado y listo. No se puede bloquear a la shell ni a idle |
 | `cat` | - | Imprime el input tal como lo recibe |
 | `wc` | - | Cuenta las líneas del input |
@@ -130,7 +132,9 @@ Un ejemplo corto por requerimiento:
 - La interrupción del timer guarda el estado, pide el próximo proceso al scheduler, cambia `rsp` y retoma con `iretq`.
 - Los cambios voluntarios (`yield`, bloqueos, `waitpid`) usan un vector propio (`int 0x81`) para no sumar ticks falsos ni mandar un EOI de más.
 - Si no hay procesos listos corre idle (`hlt`).
+- Idle no compite en la ronda: el scheduler solo lo elige cuando no hay ningún otro proceso listo. Por eso no se le puede cambiar la prioridad: no tendría efecto, salvo alargar su quantum y demorar a un proceso que se despierta mientras idle está corriendo.
 - Syscalls por `int 0x80`: el número va en `rax` y los argumentos en `rdi`, `rsi`, `rdx`, `rcx` y `r8`. El resultado vuelve en `rax`.
+- El dispatcher usa una tabla de punteros a función indexada por el número de syscall; cada syscall tiene una función con la misma firma que hace los casts y validaciones. Una syscall inexistente devuelve -1.
 
 ### 3.3 Memory managers
 
@@ -212,7 +216,7 @@ Un ejemplo corto por requerimiento:
 |---|---|
 | Pantalla negra en QEMU al compilar fuera de la imagen de la cátedra: el linker agregaba `.note.gnu.build-id` en la dirección 0 y el binario de userland salía inflado y desplazado | Se agregó `-Wl,--build-id=none` al linkeo de userland |
 | `yield` y bloqueos sumaban ticks falsos al reloj | Vector propio `int 0x81` para el cambio de contexto voluntario |
-| Matar o bloquear la shell dejaba el sistema sin respuesta | Se rechaza `kill` y `block` sobre el pid de la shell en el dispatcher |
+| Matar, bloquear o cambiar la prioridad de la shell o de idle dejaba el sistema sin respuesta o con un comportamiento inesperado | Se rechaza `kill`, `block` y `nice` sobre el pid de la shell en el dispatcher y sobre idle en `process.c` |
 | Al matar un proceso (`kill` o Ctrl+C), la memoria que había pedido con `malloc` no se liberaba: cortar `test_mm 1000000` perdía ~1 MB cada vez | Capa `userMemory`: cada `malloc` queda registrado a nombre del proceso y se libera todo lo pendiente cuando el proceso muere |
 | `block` sobre un proceso bloqueado por un semáforo, pipe o teclado lo despertaba antes de tiempo | Flag `manuallyBlocked` en el PCB: `block` solo bloquea procesos listos y `unblock` solo desbloquea los bloqueados manualmente |
 | El carácter `\|` se dibujaba cortado en pantalla | Se corrigió el glifo en la fuente del kernel (`font.c`) |
