@@ -123,6 +123,14 @@ static uint64_t sysSemPost(uint64_t name, uint64_t a2, uint64_t a3, uint64_t a4,
     return (uint64_t) semPost((const char *) name);
 }
 
+static uint64_t sysSemWaitProtected(uint64_t name, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5){
+    return (uint64_t) semWaitProtected((const char *) name);
+}
+
+static uint64_t sysSemPostProtected(uint64_t name, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5){
+    return (uint64_t) semPostProtected((const char *) name);
+}
+
 static uint64_t sysSemClose(uint64_t name, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5){
     return (uint64_t) semClose((const char *) name);
 }
@@ -166,6 +174,8 @@ static const SyscallHandler syscallTable[] = {
     [SYS_SEM_OPEN] = sysSemOpen,
     [SYS_SEM_WAIT] = sysSemWait,
     [SYS_SEM_POST] = sysSemPost,
+    [SYS_SEM_WAIT_PROTECTED] = sysSemWaitProtected,
+    [SYS_SEM_POST_PROTECTED] = sysSemPostProtected,
     [SYS_SEM_CLOSE] = sysSemClose,
     [SYS_PIPE] = sysPipe,
     [SYS_CLOSE] = sysClose,

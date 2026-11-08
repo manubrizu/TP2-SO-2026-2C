@@ -27,5 +27,5 @@ void exceptionDispatcher(uint64_t exception) {
             __asm__ volatile ("cli; hlt");
         }
     }
-    killProcess(pid);
+    killProcessImmediate(pid);
 }

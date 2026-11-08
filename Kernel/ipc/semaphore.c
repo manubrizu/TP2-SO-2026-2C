@@ -271,6 +271,40 @@ int64_t semPost(const char *name) {
     return result;
 }
 
+int64_t semWaitProtected(const char *name) {
+    int64_t result = semWait(name);
+
+    if (result == 0) {
+        PCB *pcb = getCurrentProcess();
+        pcb->killProtected = 1;
+    }
+
+    return result;
+}
+
+int64_t semPostProtected(const char *name) {
+    PCB *pcb = getCurrentProcess();
+
+    if (pcb == NULL || !pcb->killProtected) {
+        return -1;
+    }
+
+    int64_t result = semPost(name);
+
+    if (result != 0) {
+        return -1;
+    }
+
+    pcb->killProtected = 0;
+
+    if (pcb->pendingKill) {
+        pcb->pendingKill = 0;
+        killProcessImmediate(pcb->pid);
+    }
+
+    return 0;
+}
+
 int64_t semClose(const char *name) {
     pid_t pid = getPid();
     if (!validPid(pid)) {

@@ -121,6 +121,8 @@ pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char *
     pcb->allocations = NULL;
     pcb->waitingPipe = NO_PIPE;
     pcb->manuallyBlocked = 0;
+    pcb->killProtected = 0;
+    pcb->pendingKill = 0;
     fdInherit(pcb, parent);
     processes[pid] = pcb;
     //Solo el fg actual puede ceder el teclado
@@ -155,12 +157,27 @@ int64_t killProcess(pid_t pid){
         return -1;
     }
 
+    if(root->killProtected){
+        root->pendingKill = 1;
+        return 0;
+    }
+
     uint8_t inTree[MAX_PROCESSES];
     for(pid_t p = 0; p < MAX_PROCESSES; p++){
         inTree[p] = isDescendantOf(getProcess(p), pid);
     }
     killMarked(inTree);
     return 0;
+}
+
+int64_t killProcessImmediate(pid_t pid){
+    PCB *pcb = getProcess(pid);
+
+    if(pcb == NULL || pid == IDLE_PID || pcb->state == ZOMBIE){
+        return -1;
+    }
+
+    return killSingleProcess(pid);
 }
 
 int64_t blockProcess(pid_t pid){
@@ -445,6 +462,11 @@ static void killMarked(const uint8_t marked[MAX_PROCESSES]){
         if(!marked[pid]){
             continue;
         }
+        PCB *pcb = getProcess(pid);
+        if(pcb != NULL && pcb->killProtected){
+            pcb->pendingKill = 1;
+            continue;
+        }
         if(getProcess(pid) == current){
             killCurrent = 1;
             continue;
@@ -466,7 +488,7 @@ static int64_t killSingleProcess(pid_t pid){
     terminateProcess(pcb, KILLED_RETURN);
 
     if(isCurrent){
-        yield();  //se mata a si mismo (no vuelve)
+        yield();
     }
     return 0;
 }

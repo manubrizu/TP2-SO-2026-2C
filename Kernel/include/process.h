@@ -66,6 +66,9 @@ typedef struct PCB{
     int64_t waitingPipe;
 
     uint8_t manuallyBlocked;
+
+    uint8_t killProtected;
+    uint8_t pendingKill;
 } PCB;
 
 //Snapshot para el ps
@@ -97,6 +100,7 @@ PCB *getProcess(pid_t pid);
 
 
 int64_t killProcess(pid_t pid);
+int64_t killProcessImmediate(pid_t pid);
 int64_t blockProcess(pid_t pid);
 int64_t unblockProcess(pid_t pid);
 int64_t setPriority(pid_t pid, uint8_t priority);

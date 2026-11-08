@@ -39,10 +39,14 @@ static uint64_t writer(uint64_t argc, char *argv[]) {
 
     char letter = (char) ('A' + id % MAX_ACTORS);
     while (1) {
-        randWait(); 
-        sys_sem_wait(EMPTY_SEM);
+        randWait();
+        if (sys_sem_wait_protected(EMPTY_SEM) != 0) {
+            return -1;
+        }
         mvarValue = letter;
-        sys_sem_post(FULL_SEM);
+        if (sys_sem_post_protected(FULL_SEM) != 0) {
+            return -1;
+        }
     }
     return 0;
 }
@@ -58,12 +62,16 @@ static uint64_t reader(uint64_t argc, char *argv[]) {
     }
 
     while (1) {
-        randWait();  
-        sys_sem_wait(FULL_SEM);
+        randWait();
+        if (sys_sem_wait_protected(FULL_SEM) != 0) {
+            return -1;
+        }
         char value = mvarValue;
         mvarValue = 0;
         printf("R%d:%c ", (int) id, value);
-        sys_sem_post(EMPTY_SEM);
+        if (sys_sem_post_protected(EMPTY_SEM) != 0) {
+            return -1;
+        }
     }
     return 0;
 }
