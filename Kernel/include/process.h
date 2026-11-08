@@ -97,6 +97,7 @@ PCB *getProcess(pid_t pid);
 
 
 int64_t killProcess(pid_t pid);
+int64_t killProcessTree(pid_t pid);
 int64_t blockProcess(pid_t pid);
 int64_t unblockProcess(pid_t pid);
 int64_t setPriority(pid_t pid, uint8_t priority);

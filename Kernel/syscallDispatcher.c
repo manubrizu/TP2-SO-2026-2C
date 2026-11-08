@@ -71,6 +71,14 @@ static uint64_t sysKill(uint64_t pid, uint64_t a2, uint64_t a3, uint64_t a4, uin
     return (uint64_t) killProcess((pid_t) pid);
 }
 
+static uint64_t sysKillTree(uint64_t pid, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5){
+    if((pid_t) pid == SHELL_PID){
+        return SYSCALL_ERROR;
+    }
+
+    return (uint64_t) killProcessTree((pid_t) pid);
+}
+
 static uint64_t sysBlock(uint64_t pid, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5){
     if((pid_t) pid == SHELL_PID){
         return SYSCALL_ERROR;
@@ -155,6 +163,7 @@ static const SyscallHandler syscallTable[] = {
     [SYS_EXIT] = sysExit,
     [SYS_GETPID] = sysGetPid,
     [SYS_KILL] = sysKill,
+    [SYS_KILL_TREE] = sysKillTree,
     [SYS_BLOCK] = sysBlock,
     [SYS_UNBLOCK] = sysUnblock,
     [SYS_NICE] = sysNice,

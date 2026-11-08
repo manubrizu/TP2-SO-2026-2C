@@ -29,6 +29,7 @@ GLOBAL sys_sem_close
 GLOBAL sys_pipe
 GLOBAL sys_close
 GLOBAL sys_pipe_open
+GLOBAL sys_kill_tree
 
 sys_read:
     mov rax, 0
@@ -172,5 +173,10 @@ sys_close:
 
 sys_pipe_open:
     mov rax, 28
+    int 80h
+    ret
+
+sys_kill_tree:
+    mov rax, 29
     int 80h
     ret

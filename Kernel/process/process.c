@@ -150,16 +150,30 @@ PCB *getProcess(pid_t pid){
 }
 
 int64_t killProcess(pid_t pid){
+    PCB *pcb = getProcess(pid);
+
+    if(pcb == NULL || pid == IDLE_PID || pcb->state == ZOMBIE){
+        return -1;
+    }
+
+    return killSingleProcess(pid);
+}
+
+int64_t killProcessTree(pid_t pid){
     PCB *root = getProcess(pid);
+
     if(root == NULL || pid == IDLE_PID || root->state == ZOMBIE){
         return -1;
     }
 
     uint8_t inTree[MAX_PROCESSES];
+
     for(pid_t p = 0; p < MAX_PROCESSES; p++){
         inTree[p] = isDescendantOf(getProcess(p), pid);
     }
+
     killMarked(inTree);
+
     return 0;
 }
 

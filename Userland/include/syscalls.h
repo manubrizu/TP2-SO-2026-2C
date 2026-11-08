@@ -32,6 +32,7 @@
 #define SYS_PIPE                26
 #define SYS_CLOSE               27
 #define SYS_PIPE_OPEN           28
+#define SYS_KILL_TREE           29
 
 #define MAX_NAME_LENGTH 32
 
@@ -81,6 +82,7 @@ int64_t  sys_create_process(ProcessEntry entry, uint64_t argc, char *argv[], con
 void     sys_exit(int64_t returnValue);
 int64_t  sys_getpid(void);
 int64_t  sys_kill(int64_t pid);
+int64_t sys_kill_tree(int64_t pid);
 int64_t  sys_block(int64_t pid);
 int64_t  sys_unblock(int64_t pid);
 int64_t  sys_nice(int64_t pid, uint64_t priority);
