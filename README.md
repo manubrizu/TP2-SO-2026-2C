@@ -772,11 +772,7 @@ Las decisiones finales de diseño e integración corresponden al equipo.
 
 ---
 
-## 8. Autores
-
-**Instituto Tecnológico de Buenos Aires (ITBA)**
-
-Trabajo Práctico Especial 2 — Sistemas Operativos  
-Segundo cuatrimestre de 2026
-
-*Completar con los nombres y legajos de los integrantes del equipo.*
+## Autores
+66927 Brizuela, Manuel mabrizuela@itba.edu.ar <br />
+66836 Costanza, Felipe Andrés fcostanza@itba.edu.ar <br />
+66842 Fernandez Binetti, Martina María mfernandezbinetti@itba.edu.ar <br />
