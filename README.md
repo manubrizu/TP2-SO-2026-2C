@@ -69,21 +69,21 @@ La ejecución se realiza fuera del contenedor, ya que QEMU utiliza la interfaz g
 
 El proyecto fue analizado con PVS-Studio, excluyendo Bootloader y Toolchain por tratarse principalmente de código reutilizado del TP de Arquitectura.
 
-En el análisis previamente documentado se identificaron cinco advertencias consideradas falsos positivos:
+En el análisis de la versión final quedan cinco advertencias que consideramos falsos positivos:
 
 | Archivo | Código | Justificación |
 |---|---|---|
-| `pipe.c` y `process.c` | V1044 | Los bucles vuelven a verificar condiciones después de bloquear y ceder la CPU. No representan espera activa mientras el proceso permanece bloqueado. |
-| `naiveConsole.c` | V1009 | Código base de la cátedra. El buffer se sobrescribe en `uintToBase`. |
+| `pipe.c` (117, 144, 165) y `process.c` (241) | V1044 | Los bucles vuelven a verificar condiciones después de bloquear y ceder la CPU. No representan espera activa mientras el proceso permanece bloqueado. |
+| `naiveConsole.c` (7) | V1009 | Código base de la cátedra. El buffer se sobrescribe en `uintToBase`. |
 
 También se identificaron advertencias informativas:
 
 - **V566:** uso de direcciones fijas convertidas a punteros, necesario en el kernel.
-- **V776:** ciclos infinitos intencionales en procesos como la shell y MVar.
+- **V776:** ciclos infinitos intencionales en el loader de userland y la shell.
 - **V525:** bloques similares en la administración de file descriptors.
 - **V576:** formatos de `printf` en los tests de la cátedra.
 
-Las posiciones de estas advertencias pueden variar después de modificar el código. Se recomienda repetir el análisis estático sobre la versión final.
+Los números de línea pueden variar si se modifica el código.
 
 ---
 
