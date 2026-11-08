@@ -1,13 +1,13 @@
 #ifndef _TIME_H_
 #define _TIME_H_
 
+#include <lib.h>
 #include <stdint.h>
 #include <terminal.h>
-#include <lib.h>
 
-#define PIT_INPUT_HZ       1193180
-#define TIMER_HZ           60
-#define PIT_COMMAND_PORT   0x43
+#define PIT_INPUT_HZ 1193180
+#define TIMER_HZ 60
+#define PIT_COMMAND_PORT 0x43
 #define PIT_CHANNEL_0_PORT 0x40
 
 void timer_init(void);

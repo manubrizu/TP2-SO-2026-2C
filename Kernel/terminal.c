@@ -9,193 +9,195 @@ static volatile uint8_t cursorVisible = 0;
 static volatile uint8_t terminalUpdating = 0;
 static volatile uint8_t cursorEnabled = 1;
 static uint64_t scale = 2;
-static uint32_t foregroundColor = 0x0000FF00;   
-static uint32_t backgroundColor = 0x00000000;  
+static uint32_t foregroundColor = 0x0000FF00;
+static uint32_t backgroundColor = 0x00000000;
 
 static uint64_t charWidth() {
-    return 8 * scale;
+	return 8 * scale;
 }
 
 static uint64_t charHeight() {
-    return charWidth();
+	return charWidth();
 }
 
 static uint64_t lineHeight() {
-    return charHeight() + LINE_SPACING;
+	return charHeight() + LINE_SPACING;
 }
 
 void terminalLockPrompt() {
-    minCursorX = cursorX;
+	minCursorX = cursorX;
 }
 
 void terminalUnlockPrompt() {
-    minCursorX = TERMINAL_MARGIN_X;
+	minCursorX = TERMINAL_MARGIN_X;
 }
 
 void terminalSetScale(uint64_t newScale) {
-    if (newScale < 1 || newScale > 5) {
-        return;
-    }
+	if (newScale < 1 || newScale > 5) {
+		return;
+	}
 
-    if (cursorVisible) {
-        terminalEraseCursor();
-    }
+	if (cursorVisible) {
+		terminalEraseCursor();
+	}
 
-    scale = newScale;
+	scale = newScale;
 
-    terminalClear();
-    
-    terminalUnlockPrompt();
-    
-    terminalDrawCursor();
+	terminalClear();
+
+	terminalUnlockPrompt();
+
+	terminalDrawCursor();
 }
 
 void terminalClear() {
-    terminalUpdating = 1;
+	terminalUpdating = 1;
 
-    clearScreen(backgroundColor);
+	clearScreen(backgroundColor);
 
-    cursorX = TERMINAL_MARGIN_X;
-    cursorY = TERMINAL_MARGIN_Y;
-    minCursorX = TERMINAL_MARGIN_X;
+	cursorX = TERMINAL_MARGIN_X;
+	cursorY = TERMINAL_MARGIN_Y;
+	minCursorX = TERMINAL_MARGIN_X;
 
-    cursorVisible = 0;
+	cursorVisible = 0;
 
-    terminalUpdating = 0;
+	terminalUpdating = 0;
 }
 
 void terminalInit() {
-    terminalClear();
+	terminalClear();
 }
 
 static void terminalNewline() {
-    cursorX = TERMINAL_MARGIN_X;
-    cursorY += lineHeight();
+	cursorX = TERMINAL_MARGIN_X;
+	cursorY += lineHeight();
 
-    if (cursorY + lineHeight() >= SCREEN_HEIGHT) {
-        scrollUp(lineHeight(), backgroundColor);
-        cursorY -= lineHeight();
-    }
+	if (cursorY + lineHeight() >= SCREEN_HEIGHT) {
+		scrollUp(lineHeight(), backgroundColor);
+		cursorY -= lineHeight();
+	}
 }
 
 void terminalPutChar(char c) {
-    terminalUpdating = 1;
+	terminalUpdating = 1;
 
-    uint8_t wasVisible = cursorVisible;
+	uint8_t wasVisible = cursorVisible;
 
-    if (cursorVisible) {
-        terminalEraseCursor();
-    }
+	if (cursorVisible) {
+		terminalEraseCursor();
+	}
 
-    if (c == '\n') {
-        terminalNewline();
-    } 
-    else if (c == '\t') {
-        for (int i = 0; i < 4; i++) {
-            drawRectangle(backgroundColor, cursorX, cursorY, charWidth(), charHeight());
+	if (c == '\n') {
+		terminalNewline();
+	}
+	else if (c == '\t') {
+		for (int i = 0; i < 4; i++) {
+			drawRectangle(backgroundColor, cursorX, cursorY, charWidth(), charHeight());
 
-            drawCharScaled(' ', cursorX, cursorY, foregroundColor, scale);
-            cursorX += charWidth();
-        }
-    } 
-    else {         
-         drawRectangle(backgroundColor, cursorX, cursorY, charWidth(), charHeight());
+			drawCharScaled(' ', cursorX, cursorY, foregroundColor, scale);
+			cursorX += charWidth();
+		}
+	}
+	else {
+		drawRectangle(backgroundColor, cursorX, cursorY, charWidth(), charHeight());
 
-        drawCharScaled(c, cursorX, cursorY, foregroundColor, scale);
+		drawCharScaled(c, cursorX, cursorY, foregroundColor, scale);
 
-        cursorX += charWidth();
+		cursorX += charWidth();
 
-        if (cursorX + charWidth() >= SCREEN_WIDTH - TERMINAL_MARGIN_X) {
-            terminalNewline();
-        }
-    }
+		if (cursorX + charWidth() >= SCREEN_WIDTH - TERMINAL_MARGIN_X) {
+			terminalNewline();
+		}
+	}
 
-    if (wasVisible) {
-        terminalDrawCursor();
-    }
+	if (wasVisible) {
+		terminalDrawCursor();
+	}
 
-    terminalUpdating = 0;
+	terminalUpdating = 0;
 }
 
-void terminalWrite(const char * str) {
-    for (int i = 0; str[i] != 0; i++) {
-        terminalPutChar(str[i]);
-    }
+void terminalWrite(const char *str) {
+	for (int i = 0; str[i] != 0; i++) {
+		terminalPutChar(str[i]);
+	}
 }
 
 void terminalDrawCursor() {
-    if (!cursorEnabled || cursorVisible) {
-        return;
-    }
-    
-    drawRectangle(foregroundColor, cursorX, cursorY + charHeight() - 2, charWidth(), 2);
-    cursorVisible = 1;
+	if (!cursorEnabled || cursorVisible) {
+		return;
+	}
+
+	drawRectangle(foregroundColor, cursorX, cursorY + charHeight() - 2, charWidth(), 2);
+	cursorVisible = 1;
 }
 
 void terminalEraseCursor() {
-    if (!cursorVisible) {
-        return;
-    }
+	if (!cursorVisible) {
+		return;
+	}
 
-    drawRectangle(backgroundColor, cursorX, cursorY + charHeight() - 2, charWidth(), 2);
-    cursorVisible = 0;
+	drawRectangle(backgroundColor, cursorX, cursorY + charHeight() - 2, charWidth(), 2);
+	cursorVisible = 0;
 }
 
 void terminalToggleCursor() {
-    if (!cursorEnabled || terminalUpdating) {
-        return;
-    }
+	if (!cursorEnabled || terminalUpdating) {
+		return;
+	}
 
-    if (cursorVisible) {
-        terminalEraseCursor();
-    } else {
-        terminalDrawCursor();
-    }
+	if (cursorVisible) {
+		terminalEraseCursor();
+	}
+	else {
+		terminalDrawCursor();
+	}
 }
 
 void terminalSetCursorEnabled(uint8_t enabled) {
-    terminalUpdating = 1;
+	terminalUpdating = 1;
 
-    if (!enabled) {
-        terminalEraseCursor();
-        cursorEnabled = 0;
-    } else {
-        cursorEnabled = 1;
-    }
+	if (!enabled) {
+		terminalEraseCursor();
+		cursorEnabled = 0;
+	}
+	else {
+		cursorEnabled = 1;
+	}
 
-    terminalUpdating = 0;
+	terminalUpdating = 0;
 }
 
 void terminalBackspace() {
-    terminalUpdating = 1;
+	terminalUpdating = 1;
 
-    uint8_t wasVisible = cursorVisible;
+	uint8_t wasVisible = cursorVisible;
 
-    if (cursorVisible) {
-        terminalEraseCursor();
-    }
+	if (cursorVisible) {
+		terminalEraseCursor();
+	}
 
-    if (cursorX > minCursorX) {
-        cursorX -= charWidth();
-        drawRectangle(backgroundColor, cursorX, cursorY, charWidth(), charHeight());
-    }
+	if (cursorX > minCursorX) {
+		cursorX -= charWidth();
+		drawRectangle(backgroundColor, cursorX, cursorY, charWidth(), charHeight());
+	}
 
-    if (wasVisible) {
-        terminalDrawCursor();
-    }
+	if (wasVisible) {
+		terminalDrawCursor();
+	}
 
-    terminalUpdating = 0;
+	terminalUpdating = 0;
 }
 
 void terminalSetCursorPosition(uint64_t column, uint64_t row) {
-    terminalUpdating = 1;
+	terminalUpdating = 1;
 
-    if (cursorVisible) {
-        terminalEraseCursor();
-    }
+	if (cursorVisible) {
+		terminalEraseCursor();
+	}
 
-    cursorX = TERMINAL_MARGIN_X + column * charWidth();
-    cursorY = TERMINAL_MARGIN_Y + row * lineHeight();
+	cursorX = TERMINAL_MARGIN_X + column * charWidth();
+	cursorY = TERMINAL_MARGIN_Y + row * lineHeight();
 
-    terminalUpdating = 0;
+	terminalUpdating = 0;
 }
