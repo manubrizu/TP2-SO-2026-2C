@@ -9,10 +9,19 @@
 #define EMPTY_SEM   "mvar_empty"
 #define FULL_SEM    "mvar_full"
 #define MAX_ACTORS  26          // una letra por escritor
-#define MAX_WAIT_WRITER  1000000
-#define MAX_WAIT_READER  50000000
+
+#define MIN_WAIT_MS 100
+#define MAX_WAIT_MS 1000
 
 static volatile char mvarValue = 0;
+
+static void randWait(void) {
+    uint64_t waitTime = MIN_WAIT_MS + GetUniform(MAX_WAIT_MS - MIN_WAIT_MS + 1);
+    uint64_t start = sys_get_msec();
+
+    while (sys_get_msec() - start < waitTime) {
+    }
+}
 
 static int openSemaphores(void) {
     return sys_sem_open(EMPTY_SEM, 1) == 0 && sys_sem_open(FULL_SEM, 0) == 0;
@@ -30,7 +39,7 @@ static uint64_t writer(uint64_t argc, char *argv[]) {
 
     char letter = (char) ('A' + id % MAX_ACTORS);
     while (1) {
-        bussy_wait(GetUniform(MAX_WAIT_WRITER));   
+        randWait(); 
         sys_sem_wait(EMPTY_SEM);
         mvarValue = letter;
         sys_sem_post(FULL_SEM);
@@ -49,7 +58,7 @@ static uint64_t reader(uint64_t argc, char *argv[]) {
     }
 
     while (1) {
-        bussy_wait(GetUniform(MAX_WAIT_READER));   
+        randWait();  
         sys_sem_wait(FULL_SEM);
         char value = mvarValue;
         mvarValue = 0;
