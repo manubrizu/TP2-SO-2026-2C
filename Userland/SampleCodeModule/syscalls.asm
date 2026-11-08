@@ -30,6 +30,8 @@ GLOBAL sys_pipe
 GLOBAL sys_close
 GLOBAL sys_pipe_open
 GLOBAL sys_kill_tree
+GLOBAL sys_sem_wait_protected
+GLOBAL sys_sem_post_protected
 
 sys_read:
     mov rax, 0
@@ -178,5 +180,15 @@ sys_pipe_open:
 
 sys_kill_tree:
     mov rax, 29
+    int 80h
+    ret
+
+sys_sem_wait_protected:
+    mov rax, 30
+    int 80h
+    ret     
+
+sys_sem_post_protected:     
+    mov rax, 31
     int 80h
     ret
