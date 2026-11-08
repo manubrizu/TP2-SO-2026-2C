@@ -173,11 +173,6 @@ int64_t killProcessTree(pid_t pid){
         return -1;
     }
 
-    if(root->killProtected){
-        root->pendingKill = 1;
-        return 0;
-    }
-
     uint8_t inTree[MAX_PROCESSES];
 
     for(pid_t p = 0; p < MAX_PROCESSES; p++){
