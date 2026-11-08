@@ -41,6 +41,7 @@
 #define SYS_PIPE                26
 #define SYS_CLOSE               27
 #define SYS_PIPE_OPEN           28
+#define SYS_KILL_TREE           29
 #define SYS_SEM_WAIT_PROTECTED  30
 #define SYS_SEM_POST_PROTECTED  31
 
