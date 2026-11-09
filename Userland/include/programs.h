@@ -4,11 +4,7 @@
 #include <stddef.h>
 #include <syscalls.h>
 
-typedef enum {
-	PROGRAM_COMMAND,
-	PROGRAM_TEST,
-	PROGRAM_HIDDEN
-} ProgramCategory;
+typedef enum { PROGRAM_COMMAND, PROGRAM_TEST, PROGRAM_HIDDEN } ProgramCategory;
 
 typedef struct {
 	const char *name;

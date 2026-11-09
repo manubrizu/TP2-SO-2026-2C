@@ -413,8 +413,7 @@ void freeMemory(MemoryManagerADT mm, void *ptr) {
 	unsigned char *block = ptr;
 	size_t order = findAllocatedOrder(mm, block);
 	size_t index = indexOf(mm, order, block);
-	if (offset % blockSize(order) != 0 || mm->usedBlocks == 0 ||
-		!bitIsSet(mm->sizes[order].alloc, index)) {
+	if (offset % blockSize(order) != 0 || mm->usedBlocks == 0 || !bitIsSet(mm->sizes[order].alloc, index)) {
 		return;
 	}
 	while (order + 1 < mm->count) {

@@ -53,19 +53,19 @@ static uint64_t parseArgs(char *line, char *argv[], uint64_t maxArgs) {
 	return argc;
 }
 
-static int extractBackground(Command *cmd){
-	if(cmd->argc == 0){
+static int extractBackground(Command *cmd) {
+	if (cmd->argc == 0) {
 		return 0;
 	}
 	char *last = cmd->argv[cmd->argc - 1];
 	uint64_t length = strlen(last);
-	if(last[length - 1] != '&'){
+	if (last[length - 1] != '&') {
 		return 0;
 	}
-	if(length == 1){
+	if (length == 1) {
 		cmd->argc--;
 	}
-	else{
+	else {
 		last[length - 1] = 0;
 	}
 	return 1;

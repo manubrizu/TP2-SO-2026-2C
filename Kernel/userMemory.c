@@ -4,7 +4,7 @@
 #include <userMemory.h>
 
 #define ALLOCATION_MAGIC 0x55534552414C4C43ULL //"USERALLC"
-#define KERNEL_RESERVE (4UL * 1024 * 1024) // 4 MB que los procesos de usuario no pueden tomar
+#define KERNEL_RESERVE (4UL * 1024 * 1024)	   // 4 MB que los procesos de usuario no pueden tomar
 
 // 32 bytes, el puntero sigue alineado a 16
 typedef struct UserAllocation {

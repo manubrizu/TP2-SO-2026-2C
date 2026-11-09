@@ -4,11 +4,11 @@
 #include <MemoryManager.h>
 #include <fd.h>
 #include <interrupts.h>
+#include <keyboard.h>
 #include <lib.h>
 #include <process.h>
 #include <scheduler.h>
 #include <userMemory.h>
-#include <keyboard.h>
 
 #define KERNEL_CS 0x08
 #define KERNEL_SS 0x00

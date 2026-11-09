@@ -45,7 +45,7 @@ int64_t pipeCreate(void) {
 }
 
 int64_t pipeOpenNamed(const char *name) {
-	if(!validPipeName(name)){
+	if (!validPipeName(name)) {
 		return -1;
 	}
 	for (int64_t id = 0; id < MAX_PIPES; id++) {
@@ -196,7 +196,7 @@ static void wakeWaiters(int64_t id) {
 	}
 }
 
-static int validPipeName(const char *name){
+static int validPipeName(const char *name) {
 	if (name == NULL || name[0] == '\0') {
 		return 0;
 	}
