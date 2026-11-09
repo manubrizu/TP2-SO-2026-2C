@@ -396,7 +396,6 @@ static void terminateProcess(PCB *pcb, int64_t returnValue) {
 	semRemoveWaiter(pcb);
 	keyboardRemoveReader(pcb->pid);
 	semCloseAll(pcb);
-	semCloseAll(pcb);
 	fdCloseAll(pcb);
 	pcb->returnValue = returnValue;
 	pcb->state = ZOMBIE;
