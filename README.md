@@ -49,9 +49,9 @@ Alternativamente, dentro del contenedor:
 | `make` o `make all` | Compila utilizando el memory manager propio |
 | `make buddy` | Compila utilizando el buddy system |
 | `make clean` | Elimina los archivos generados |
-| `make pvs` | Ejecuta PVS-Studio y genera `report.tasks` |
+| `make pvs` | Ejecuta PVS-Studio y genera `report.tasks` (se ejecuta fuera del contenedor) |
 
-El kernel y userland se compilan utilizando GCC con `-Wall`.
+El kernel y userland se compilan utilizando GCC con `-Wall`, sin warnings con ambos administradores de memoria.
 
 ### 1.3 Ejecución
 
@@ -69,21 +69,21 @@ La ejecución se realiza fuera del contenedor, ya que QEMU utiliza la interfaz g
 
 El proyecto fue analizado con PVS-Studio, excluyendo Bootloader y Toolchain por tratarse principalmente de código reutilizado del TP de Arquitectura.
 
-En el análisis de la versión final quedan cinco advertencias que consideramos falsos positivos:
+Las advertencias restantes se consideran falsos positivos. Se identifican por función porque los números de línea cambian al modificar el código:
 
-| Archivo | Código | Justificación |
+| Ubicación | Código | Justificación |
 |---|---|---|
-| `pipe.c` (117, 144, 165) y `process.c` (241) | V1044 | Los bucles vuelven a verificar condiciones después de bloquear y ceder la CPU. No representan espera activa mientras el proceso permanece bloqueado. |
-| `naiveConsole.c` (7) | V1009 | Código base de la cátedra. El buffer se sobrescribe en `uintToBase`. |
+| `pipe.c` (esperas de `pipeRead`, `pipeWrite` y `pipeWaitCounterpart`) y `process.c` (`waitPid`) | V1044 | Los bucles vuelven a verificar la condición después de bloquear y ceder la CPU. No representan espera activa mientras el proceso permanece bloqueado. |
+| `semaphore.c` | V560 | Re-chequeo defensivo de `waitingSemaphore` luego de tomar los locks. |
+| `naiveConsole.c` | V1009 | Código base de la cátedra. El buffer se sobrescribe en `uintToBase`. |
+| `terminal.c` | V524 | `charWidth` y `charHeight` coinciden porque la fuente es cuadrada de 8x8. |
 
 También se identificaron advertencias informativas:
 
 - **V566:** uso de direcciones fijas convertidas a punteros, necesario en el kernel.
-- **V776:** ciclos infinitos intencionales en el loader de userland y la shell.
+- **V776:** ciclos infinitos intencionales en el loader de userland, la shell y MVar.
 - **V525:** bloques similares en la administración de file descriptors.
 - **V576:** formatos de `printf` en los tests de la cátedra.
-
-Los números de línea pueden variar si se modifica el código.
 
 ---
 
@@ -98,14 +98,14 @@ Los números de línea pueden variar si se modifica el código.
 | `mem` | — | Muestra el estado de la memoria |
 | `ps` | — | Lista los procesos, sus estados, prioridades, PID, PPID, foreground, SP y BP |
 | `loop` | `[segundos]` | Imprime periódicamente el PID del proceso |
-| `kill` | `<pid>` | Termina únicamente el proceso indicado |
+| `kill` | `<pid>` | Termina únicamente el proceso indicado. Si el proceso está dentro de una operación protegida de MVar, la terminación se difiere hasta que la complete |
 | `killtree` | `<pid>` | Termina el proceso indicado y sus descendientes |
 | `nice` | `<pid> <0-2>` | Modifica la prioridad de un proceso |
 | `block` | `<pid>` | Alterna un proceso entre bloqueado manualmente y listo |
 | `cat` | — | Imprime los caracteres recibidos por stdin |
 | `wc` | — | Cuenta líneas recibidas por stdin |
 | `filter` | — | Imprime el texto recibido sin vocales |
-| `mvar` | `<escritores> <lectores>` | Ejecuta el problema de productores y consumidores sobre una variable compartida |
+| `mvar` | `<escritores> <lectores>` | Ejecuta el problema de múltiples escritores y lectores sobre una variable compartida |
 | `divzero` | — | Genera una excepción de división por cero |
 | `invalidopcode` | — | Genera una excepción por instrucción inválida |
 | `test_pipe` | — | Ejecuta pruebas de pipes |
@@ -124,6 +124,8 @@ Los comandos `kill`, `killtree`, `nice` y `block` rechazan operaciones no permit
 | `test_sync` | `<n> <use_sem>` | Prueba sincronización con y sin semáforos |
 
 Para `test_mm` se recomienda un valor menor a la memoria libre que informa `mem` (por ejemplo `test_mm 100000000`).
+
+`test_proc` se ejecuta en un bucle infinito y solo imprime algo si detecta un error. Se termina con `Ctrl+C`.
 
 El test `test_sync` crea dos pares de procesos que incrementan y decrementan una variable compartida.
 
@@ -151,11 +153,15 @@ cat | wc
 
 Se admite un único pipe por línea de comandos.
 
+La barra `|` se escribe con la tecla a la izquierda del `1` (`` ` `` en teclado inglés, `º` en español).
+
 **Ctrl+C:** solicita la terminación de los procesos del trabajo en foreground, sin afectar a la shell.
 
 **Ctrl+D:** envía EOF al proceso en foreground, permitiendo finalizar lecturas de stdin.
 
 ### 2.4 Ejemplos de ejecución
+
+Los ejemplos usan solamente comandos propios, sin los tests de la cátedra.
 
 **Memoria:**
 
@@ -187,21 +193,34 @@ kill <pid>
 
 ```bash
 loop 1 &
+loop 1 &
 ps
 nice <pid> 2
 ps
 ```
 
-**Sincronización:**
+**Terminación por árbol:**
 
 ```bash
-test_sync 100000 1
+loop 2 &
+ps
+killtree <pid>
+ps
 ```
 
-Resultado esperado:
+El proceso indicado desaparece junto con todos sus descendientes. `loop` no tiene hijos, por lo que en este caso el efecto es el mismo que el de `kill`.
 
-```text
-Final value: 0
+**Semáforos (MVar):**
+
+```bash
+mvar 2 2
+ps
+```
+
+Se crean dos escritores y dos lectores sincronizados con los semáforos `mvar_empty` y `mvar_full`. La salida muestra las letras consumidas por cada lector (`R1:A R2:B ...`). Para terminar un proceso:
+
+```bash
+kill <pid de un escritor o lector>
 ```
 
 **Pipes:**
@@ -210,7 +229,11 @@ Final value: 0
 cat | wc
 ```
 
-Escribir varias líneas y finalizar con `Ctrl+D`.
+Escribir varias líneas y finalizar con `Ctrl+D`. También:
+
+```bash
+cat | filter
+```
 
 **Pipes con nombre:**
 
@@ -218,14 +241,6 @@ Escribir varias líneas y finalizar con `Ctrl+D`.
 pipe_writer canal hola 3 &
 pipe_reader canal
 ```
-
-**MVar:**
-
-```bash
-mvar 2 2
-```
-
-Se crean dos escritores y dos lectores que trabajan sobre una variable compartida.
 
 ---
 
@@ -248,6 +263,8 @@ Los estados posibles son:
 
 El proceso idle tiene PID 0 y la shell PID 1.
 
+Todos los comandos son procesos independientes, no existen comandos internos de la shell. Esto es necesario para que funcionen los pipes y el background.
+
 Cuando un proceso termina, permanece temporalmente en estado `ZOMBIE` hasta que su padre recoge su resultado. Los procesos huérfanos son liberados posteriormente por el mecanismo de recolección correspondiente.
 
 Al crear un proceso, sus argumentos (`argc` y `argv`) se copian a memoria del kernel para evitar que dependan de los buffers del proceso creador.
@@ -264,7 +281,7 @@ kill <pid>
 
 Termina exclusivamente el proceso indicado.
 
-Los hijos no son terminados automáticamente. Si el padre muere, los hijos sobrevivientes pasan a ser procesos huérfanos.
+Los hijos no son terminados automáticamente. Si el padre muere, los hijos sobrevivientes pasan a ser procesos huérfanos y conservan el estado en que estaban.
 
 **Terminación por árbol (`killtree`)**
 
@@ -280,7 +297,7 @@ La operación se implementó como funcionalidad adicional, manteniendo el compor
 
 **Terminación desde Ctrl+C**
 
-Ctrl+C solicita la terminación de los procesos que pertenecen al trabajo en foreground.
+Ctrl+C solicita la terminación de los procesos que pertenecen al trabajo en foreground, incluyendo a sus descendientes.
 
 Esta lógica se maneja separadamente de los comandos `kill` y `killtree`.
 
@@ -297,7 +314,7 @@ uint8_t pendingKill;
 
 `pendingKill` registra que se solicitó su terminación mientras esa protección estaba activa.
 
-Si se solicita un `kill` sobre un proceso protegido, la terminación se difiere.
+Si se solicita un `kill` sobre un proceso protegido, la terminación se difiere. El comando devuelve éxito, pero el proceso sigue apareciendo en `ps` hasta completar la operación.
 
 Al finalizar correctamente la operación protegida, se desactiva `killProtected`. Si existía una terminación pendiente, se ejecuta mediante `killProcessImmediate()`.
 
@@ -311,7 +328,7 @@ La protección no impide que un proceso sea planificado o desalojado por el sche
 
 ### 3.4 Context switch y scheduler
 
-Se implementó Round Robin con tres niveles de prioridad:
+Se implementó Round Robin con quantum proporcional a la prioridad. Hay tres niveles:
 
 | Prioridad | Nivel | Quantum |
 |---|---|---|
@@ -319,9 +336,9 @@ Se implementó Round Robin con tres niveles de prioridad:
 | 1 | Normal | 2 ticks |
 | 2 | Alta | 3 ticks |
 
-El scheduler recorre los procesos listos de manera circular.
+El scheduler recorre los procesos listos de manera circular, en una única cola.
 
-La prioridad determina la duración del quantum, pero no excluye a los procesos de prioridad inferior de la planificación.
+La prioridad determina la duración del quantum, pero no excluye a los procesos de prioridad inferior de la planificación. No hay colas separadas por nivel ni desalojo por prioridad, y ningún proceso sufre starvation.
 
 La interrupción del timer guarda el contexto del proceso saliente y consulta al scheduler para decidir cuál debe ejecutarse.
 
@@ -345,7 +362,7 @@ Las llamadas al sistema utilizan:
 int 0x80
 ```
 
-El número de syscall se transmite en `rax` y los argumentos mediante registros.
+El número de syscall se transmite en `rax` y los argumentos en `rdi`, `rsi`, `rdx`, `rcx` y `r8`. El resultado vuelve en `rax`.
 
 El kernel utiliza un dispatcher basado en una tabla de punteros a funciones.
 
@@ -459,6 +476,8 @@ Por defecto:
 
 Los hijos heredan los descriptores estándar del padre.
 
+El FD 2 apunta a la terminal, pero los programas no lo utilizan y los pipes solo redirigen stdin y stdout.
+
 Cada pipe utiliza un buffer circular de 1024 bytes y mantiene contadores de lectores y escritores.
 
 Se admite un máximo de 32 pipes.
@@ -475,7 +494,7 @@ También se implementaron pipes con nombre que permiten comunicar procesos no re
 
 Se reutilizaron componentes del TP de Arquitectura, adaptados al nuevo kernel.
 
-La lectura de teclado es bloqueante y se permite al proceso que posee el foreground correspondiente.
+La lectura de teclado es bloqueante. Solo el proceso en foreground puede leer del teclado, los demás reciben EOF.
 
 La shell admite:
 
@@ -579,6 +598,8 @@ El proceso principal de MVar crea los escritores y lectores y termina inmediatam
 
 ## 4. Pruebas realizadas
 
+Las pruebas se ejecutaron con ambos administradores de memoria (`make` y `make buddy`).
+
 ### 4.1 Sincronización
 
 Se ejecutó:
@@ -677,9 +698,8 @@ Estas pruebas comprueban escenarios concretos de ejecución, pero no constituyen
 - El tamaño de la reserva del kernel es fijo (4 MB) y no es configurable en tiempo de ejecución.
 - Con la memoria de usuario agotada, los programas que utilizan `malloc` (por ejemplo `ps`) fallan hasta que se libere memoria.
 - La reserva limita el total consumido por userland, pero no impone un límite por proceso.
-- Si `test_mm` recibe un valor mayor a la memoria libre, muestra una advertencia y continúa. En ese caso puede quedar esperando memoria indefinidamente; se termina con Ctrl+C o `kill` y su memoria se libera automáticamente.
+- Si `test_mm` recibe un valor mayor a la memoria libre, muestra una advertencia y continúa. En ese caso puede quedar esperando memoria indefinidamente. Se termina con Ctrl+C o `kill` y su memoria se libera automáticamente.
 - Dos instancias simultáneas de `test_mm` con valores grandes pueden quedar ambas esperando memoria que la otra retiene.
-
 
 ### Semáforos y sincronización
 
@@ -739,7 +759,6 @@ No se implementó manejo recuperable de todas las excepciones de CPU.
 | La integración de ramas modificó la lógica de terminación | Se revisaron y separaron las funciones `killProcess`, `killProcessTree` y `killProcessImmediate` |
 | Un proceso podía consumir todo el heap e impedir la creación de nuevos procesos, incluido `kill` | Se reservaron 4 MB del heap para uso exclusivo del kernel |
 
-
 ---
 
 ## 7. Código de terceros y uso de inteligencia artificial
@@ -750,9 +769,11 @@ No se implementó manejo recuperable de todas las excepciones de CPU.
 
 Se utilizaron los tests `test_mm`, `test_proc`, `test_prio`, `test_sync` y sus utilidades.
 
-Se adaptaron a las interfaces del kernel mediante `Userland/tests/syscall.c`.
+Se adaptaron a las interfaces del kernel mediante `Userland/tests/syscall.c`, con los siguientes ajustes específicos:
 
-También se incorporaron ajustes específicos necesarios para la ejecución, como una advertencia en `test_mm` cuando el valor pedido supera la memoria libre, y el límite de 64 procesos en `test_proc`, que evita desbordar la pila del proceso con argumentos grandes. A su vez, si `test_proc` falla al crear, matar, bloquear o desbloquear uno de sus hijos, antes de terminar mata y espera a los que siguen vivos. Así no quedan procesos huérfanos ocupando la tabla de procesos ni hace falta terminarlos manualmente desde la shell. 
+- `test_mm`: muestra una advertencia cuando el valor pedido supera la memoria libre.
+- `test_proc`: limita a 64 la cantidad de procesos, para evitar desbordar la pila del proceso con argumentos grandes.
+- `test_proc`: si falla al crear, matar, bloquear o desbloquear uno de sus hijos, mata y espera a los que siguen vivos antes de terminar. Así no quedan procesos huérfanos ocupando la tabla de procesos ni hace falta terminarlos manualmente desde la shell.
 
 **Kernel base**
 
