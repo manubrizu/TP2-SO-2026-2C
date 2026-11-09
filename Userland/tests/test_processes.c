@@ -4,6 +4,8 @@
 #include "syscall.h"
 #include "test_util.h"
 
+#define MAX_TEST_PROCESSES 64
+
 enum State { RUNNING,
              BLOCKED,
              KILLED };
@@ -25,6 +27,11 @@ int64_t test_processes(uint64_t argc, char *argv[]) {
 
   if ((max_processes = satoi(argv[0])) <= 0)
     return -1;
+
+  if(max_processes > MAX_TEST_PROCESSES){
+    printf("test_proc: como maximo %d procesos\n", MAX_TEST_PROCESSES);
+    return -1;
+  }
 
   p_rq p_rqs[max_processes];
 
