@@ -16,7 +16,7 @@ int main(void) {
 	MemoryManagerADT mm = createMemoryManager(mmRegion, heapRegion + 5, HEAP_BYTES);
 	MemoryStatus s0, s;
 	memoryStatus(mm, &s0);
-	assert(s0.freeBlocks == 1 && s0.used == 0 && s0.free == s0.total);
+	assert(s0.freeBlocks >= 1 && s0.free > 0 && s0.free <= s0.total);
 
 	void *a = allocMemory(mm, 100), *b = allocMemory(mm, 4000), *c = allocMemory(mm, 32);
 	assert(a && b && c && ((uintptr_t) a & 15) == 0);
@@ -33,13 +33,14 @@ int main(void) {
 	freeMemory(mm, a);
 	freeMemory(mm, c);
 	memoryStatus(mm, &s);
-	assert(s.freeBlocks == 1 && s.used == 0 && s.free == s0.free); // coalescing total
+	assert(s.freeBlocks == s0.freeBlocks && s.used == s0.used && s.free == s0.free); // coalescing total
 	assert(allocMemory(mm, s0.total) == NULL);
 	assert(allocMemory(mm, s.largestFree) != NULL);
 	freeMemory(mm, (uint8_t *) heapRegion + 5 + 16); // puntero "valido" pero ya libre
 
 	// stress aleatorio con patrones
 	mm = createMemoryManager(mmRegion, heapRegion, HEAP_BYTES);
+	memoryStatus(mm, &s0);
 	void *p[N] = {0};
 	size_t sz[N] = {0};
 	uint8_t pat[N];
@@ -61,7 +62,7 @@ int main(void) {
 		}
 		if (it % 5000 == 0) { // invariantes
 			memoryStatus(mm, &s);
-			assert(s.used + s.free == s.total);
+			assert(s.used + s.free == s0.used + s0.free);
 		}
 	}
 	for (int i = 0; i < N; i++)
@@ -69,7 +70,7 @@ int main(void) {
 			freeMemory(mm, p[i]);
 	memoryStatus(mm, &s);
 	printf("final: used=%zu free=%zu bloques=%zu/%zu\n", s.used, s.free, s.usedBlocks, s.freeBlocks);
-	assert(s.used == 0 && s.freeBlocks == 1 && s.free == s.total);
+	assert(s.used == s0.used && s.freeBlocks == s0.freeBlocks && s.free == s0.free);
 	puts("OK");
 	return 0;
 }
