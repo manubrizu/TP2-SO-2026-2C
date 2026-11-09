@@ -106,4 +106,4 @@ debug:
 
 .PHONY: all buddy pvs toolchain bootloader kernel userland image mm-stamp clean \
         docker-pull docker-up docker-down docker-shell docker-build \
-        docker-build-buddy docker-clean test-mm debug-mm run run-debug debug
+        docker-build-buddy docker-clean mm-native mm-debug run run-debug run-int debug

@@ -476,7 +476,7 @@ static void killMarked(const uint8_t marked[MAX_PROCESSES]) {
 			pcb->pendingKill = 1;
 			continue;
 		}
-		if (getProcess(pid) == current) {
+		if (pcb == current) {
 			killCurrent = 1;
 			continue;
 		}
