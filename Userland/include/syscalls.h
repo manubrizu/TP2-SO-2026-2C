@@ -50,6 +50,11 @@ typedef struct {
 	uint64_t largestFree;
 } MemStatus;
 
+#define PROCESS_RUNNING 0
+#define PROCESS_READY 1
+#define PROCESS_BLOCKED 2
+#define PROCESS_ZOMBIE 3
+
 typedef struct {
 	int64_t pid;
 	int64_t parentPid;
