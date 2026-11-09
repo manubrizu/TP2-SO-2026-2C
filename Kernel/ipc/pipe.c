@@ -23,6 +23,7 @@ static Pipe pipes[MAX_PIPES];
 static Pipe *getPipe(int64_t id);
 static void waitForPipe(int64_t id);
 static void wakeWaiters(int64_t id);
+static int validPipeName(const char *name);
 
 int64_t pipeCreate(void) {
 	for (int64_t id = 0; id < MAX_PIPES; id++) {
@@ -45,6 +46,9 @@ int64_t pipeCreate(void) {
 
 // Si hay un pipe activo con ese nombre lo devuelve, sino crea uno nuevo
 int64_t pipeOpenNamed(const char *name) {
+	if(!validPipeName(name)){
+		return -1;
+	}
 	for (int64_t id = 0; id < MAX_PIPES; id++) {
 		if (pipes[id].active && strCompare(pipes[id].name, name) == 0) {
 			return id;
@@ -193,4 +197,16 @@ static void wakeWaiters(int64_t id) {
 			pcb->state = READY;
 		}
 	}
+}
+
+static int validPipeName(const char *name){
+	if (name == NULL || name[0] == '\0') {
+		return 0;
+	}
+	for (uint64_t i = 0; i < MAX_PIPE_NAME; i++) {
+		if (name[i] == '\0') {
+			return 1;
+		}
+	}
+	return 0;
 }
