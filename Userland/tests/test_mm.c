@@ -7,16 +7,11 @@
 #include <string.h>
 
 #define MAX_BLOCKS 128
-#define KERNEL_RESERVE  (1024 * 1024)
 typedef struct MM_rq {
   void *address;
   uint32_t size;
 } mm_rq;
 
-static uint64_t max_test_memory(){
-  uint64_t half = my_mem_free() / 2;
-  return (half > KERNEL_RESERVE) ? half - KERNEL_RESERVE : 0;
-}
 
 uint64_t test_mm(uint64_t argc, char *argv[]) {
 
@@ -32,11 +27,11 @@ uint64_t test_mm(uint64_t argc, char *argv[]) {
   if (requested <= 0)
     return -1;
 
-  uint64_t limit = max_test_memory();
-    
-  if((uint64_t) requested > limit){
-    printf("test_mm: memoria insuficiente, el maximo es %u bytes\n", (unsigned) limit);
-    return -1;
+  uint64_t available = my_mem_free();
+  if ((uint64_t) requested > available) {
+    printf("test_mm: advertencia, se pidieron mas bytes de los disponibles (%u libres). "
+           "El test puede quedar esperando memoria; terminarlo con Ctrl+C o kill\n",
+           (unsigned) available);
   }
 
   max_memory = (uint64_t) requested;

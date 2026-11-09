@@ -4,6 +4,7 @@
 #include <userMemory.h>
 
 #define ALLOCATION_MAGIC 0x55534552414C4C43ULL //"USERALLC"
+#define KERNEL_RESERVE (4UL * 1024 * 1024) // 4 MB que los procesos de usuario no pueden tomar
 
 // 32 bytes, el puntero sigue alineado a 16
 typedef struct UserAllocation {
@@ -20,6 +21,13 @@ void *userAlloc(PCB *owner, uint64_t size) {
 
 	UserAllocation *node = allocMemory(kernelMemoryManager, sizeof(UserAllocation) + size);
 	if (node == NULL) {
+		return NULL;
+	}
+
+	MemoryStatus status;
+	memoryStatus(kernelMemoryManager, &status);
+	if (status.free < KERNEL_RESERVE || status.largestFree < STACK_SIZE) {
+		freeMemory(kernelMemoryManager, node);
 		return NULL;
 	}
 

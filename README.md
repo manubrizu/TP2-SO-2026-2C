@@ -123,6 +123,8 @@ Los comandos `kill`, `killtree`, `nice` y `block` rechazan operaciones no permit
 | `test_prio` | `<max_value>` | Prueba el scheduler y las prioridades |
 | `test_sync` | `<n> <use_sem>` | Prueba sincronización con y sin semáforos |
 
+Para `test_mm` se recomienda un valor menor a la memoria libre que informa `mem` (por ejemplo `test_mm 100000000`).
+
 El test `test_sync` crea dos pares de procesos que incrementan y decrementan una variable compartida.
 
 Con `use_sem = 1`, el resultado esperado es:
@@ -397,6 +399,16 @@ Esta liberación ocurre sin depender de que el padre haya recolectado el zombie.
 
 El heap del kernel comienza en `0x600000` y tiene un tamaño de 256 MB.
 
+**Reserva de memoria para el kernel**
+
+Las asignaciones de userland no pueden consumir los últimos 4 MB del heap (`KERNEL_RESERVE` en `userMemory.c`).
+
+Luego de cada asignación de usuario se consulta el estado del memory manager. Si la memoria libre quedó por debajo de la reserva, o si ya no existe un bloque contiguo del tamaño de una pila (8 KB), la asignación se deshace y `malloc` devuelve `NULL`.
+
+El chequeo se realiza después de asignar para contemplar el tamaño real consumido, que en el buddy system se redondea a una potencia de dos.
+
+Las asignaciones internas del kernel (PCB, pila y argumentos) no pasan por esta capa y pueden utilizar la reserva. De esta forma, aunque un proceso agote la memoria disponible, la shell puede seguir creando procesos y es posible terminarlo con `kill` o Ctrl+C. Al terminar, su memoria se libera automáticamente.
+
 ### 3.7 Semáforos
 
 Se implementó una tabla estática de hasta 64 semáforos con nombre.
@@ -662,6 +674,12 @@ Estas pruebas comprueban escenarios concretos de ejecución, pero no constituyen
 - El heap del kernel tiene tamaño fijo de 256 MB.
 - La memoria asignada por `malloc` pertenece al proceso que la solicitó.
 - Dos instancias simultáneas de determinados tests pueden interferir al utilizar variables globales compartidas.
+- El tamaño de la reserva del kernel es fijo (4 MB) y no es configurable en tiempo de ejecución.
+- Con la memoria de usuario agotada, los programas que utilizan `malloc` (por ejemplo `ps`) fallan hasta que se libere memoria.
+- La reserva limita el total consumido por userland, pero no impone un límite por proceso.
+- Si `test_mm` recibe un valor mayor a la memoria libre, muestra una advertencia y continúa. En ese caso puede quedar esperando memoria indefinidamente; se termina con Ctrl+C o `kill` y su memoria se libera automáticamente.
+- Dos instancias simultáneas de `test_mm` con valores grandes pueden quedar ambas esperando memoria que la otra retiene.
+
 
 ### Semáforos y sincronización
 
@@ -711,13 +729,15 @@ No se implementó manejo recuperable de todas las excepciones de CPU.
 | Al morir un proceso quedaban asignaciones de memoria pendientes | Se incorporó seguimiento de asignaciones por proceso y liberación automática |
 | Se podían desbloquear procesos que esperaban recursos por causas diferentes | Se agregó `manuallyBlocked` para distinguir bloqueos manuales |
 | Un glifo de la terminal se visualizaba incorrectamente | Se corrigió su representación en la fuente |
-| `test_mm` podía intentar utilizar una cantidad excesiva de memoria | Se incorporó una validación conservadora de memoria disponible |
+| `test_mm` podía intentar utilizar una cantidad excesiva de memoria | Se agregó una advertencia cuando el valor supera la memoria libre. La reserva de memoria del kernel garantiza que el sistema siga respondiendo |
 | Ctrl+C podía dejar descendientes del trabajo en foreground ejecutándose | Se incorporó terminación de los procesos del trabajo en foreground |
 | No existía una operación separada para terminar árboles de procesos | Se agregó `killtree`, manteniendo `kill` como terminación individual |
 | Una solicitud de `kill` podía interrumpir una operación de MVar después de adquirir un permiso | Se implementaron operaciones protegidas y terminación diferida mediante `pendingKill` |
 | Era necesario introducir esperas aleatorias basadas en tiempo | Se utilizó `GetUniform()` junto con `sys_get_msec()` |
 | Las modificaciones de ramas diferentes produjeron conflictos en las definiciones de syscalls | Se unificaron las declaraciones y asignaron IDs distintos para `killtree` y semáforos protegidos |
 | La integración de ramas modificó la lógica de terminación | Se revisaron y separaron las funciones `killProcess`, `killProcessTree` y `killProcessImmediate` |
+| Un proceso podía consumir todo el heap e impedir la creación de nuevos procesos, incluido `kill` | Se reservaron 4 MB del heap para uso exclusivo del kernel |
+
 
 ---
 
@@ -731,7 +751,7 @@ Se utilizaron los tests `test_mm`, `test_proc`, `test_prio`, `test_sync` y sus u
 
 Se adaptaron a las interfaces del kernel mediante `Userland/tests/syscall.c`.
 
-También se incorporaron ajustes específicos necesarios para la ejecución, como la validación de memoria disponible en `test_mm`.
+También se incorporaron ajustes específicos necesarios para la ejecución, como una advertencia en `test_mm` cuando el valor pedido supera la memoria libre.
 
 **Kernel base**
 
