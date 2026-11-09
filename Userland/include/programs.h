@@ -5,8 +5,8 @@
 #include <syscalls.h>
 
 typedef enum {
-	PROGRAM_COMMAND, // se lista en help
-	PROGRAM_TEST,	 // se lista en help
+	PROGRAM_COMMAND,
+	PROGRAM_TEST,
 	PROGRAM_HIDDEN
 } ProgramCategory;
 
@@ -21,7 +21,6 @@ const Program *findProgram(const char *name);
 
 const Program *getPrograms(uint64_t *count);
 
-// Programas de Userland
 uint64_t help(uint64_t argc, char *argv[]);
 uint64_t clear(uint64_t argc, char *argv[]);
 uint64_t mem(uint64_t argc, char *argv[]);

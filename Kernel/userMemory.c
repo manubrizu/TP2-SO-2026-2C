@@ -40,7 +40,7 @@ void *userAlloc(PCB *owner, uint64_t size) {
 	}
 	owner->allocations = node;
 
-	return node + 1; // el usuario recibe lo que viene despues del nodo
+	return node + 1;
 }
 
 int64_t userFree(PCB *owner, void *ptr) {
@@ -50,7 +50,7 @@ int64_t userFree(PCB *owner, void *ptr) {
 
 	UserAllocation *node = (UserAllocation *) ptr - 1;
 	if (node->magic != ALLOCATION_MAGIC || node->owner != owner->pid) {
-		return -1; // puntero invalido o de otro proceso, o ya liberado
+		return -1;
 	}
 
 	if (node->prev != NULL) {

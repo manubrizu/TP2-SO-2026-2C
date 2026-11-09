@@ -21,11 +21,11 @@ typedef struct BlockHeader {
 #define ALLOCATED_MAGIC ((BlockHeader *) 0xA110C8EDA110C8EDULL)
 
 typedef struct MemoryManagerCDT {
-	uint8_t *start;		   // inicio alineado de la memoria administrada
-	size_t size;		   // tamaño usable (multiplo de ALIGNMENT)
+	uint8_t *start;
+	size_t size;
 	BlockHeader *freeList; // ordenada por direccion creciente
 	size_t usedBytes;	   // suma de los bloques ocupados (con header)
-	size_t usedBlocks;	   // cantidad de bloques ocupados (con header)
+	size_t usedBlocks;	   // cantidad de bloques ocupados
 } MemoryManagerCDT;
 
 MemoryManagerADT createMemoryManager(void *restrict memoryForMemoryManager, void *restrict managedMemory,
@@ -72,7 +72,7 @@ void *allocMemory(MemoryManagerADT restrict mm, size_t memoryToAllocate) {
 	BlockHeader *prev = NULL;
 	BlockHeader *curr = mm->freeList;
 
-	while (curr != NULL && curr->size < needed) { // first fit
+	while (curr != NULL && curr->size < needed) {
 		prev = curr;
 		curr = curr->next;
 	}
@@ -93,7 +93,6 @@ void *allocMemory(MemoryManagerADT restrict mm, size_t memoryToAllocate) {
 			prev->next = rest;
 	}
 	else {
-		// usar el bloque entero
 		if (prev == NULL)
 			mm->freeList = curr->next;
 		else
@@ -114,18 +113,16 @@ void freeMemory(MemoryManagerADT mm, void *ptr) {
 
 	uint8_t *p = (uint8_t *) ptr;
 	if (p < mm->start + HEADER_SIZE || p >= mm->start + mm->size || ((uintptr_t) p & (ALIGNMENT - 1)) != 0) {
-		return; // puntero ajeno al heap
+		return;
 	}
 
 	BlockHeader *block = (BlockHeader *) (p - HEADER_SIZE);
 	if (block->next != ALLOCATED_MAGIC) {
-		return; // double free o puntero invalido
+		return;
 	}
 
 	mm->usedBytes -= block->size;
 	mm->usedBlocks--;
-
-	// buscar el lugar en la lista (ordenada por direccion)
 	BlockHeader *prev = NULL;
 	BlockHeader *curr = mm->freeList;
 	while (curr != NULL && curr < block) {
@@ -133,7 +130,6 @@ void freeMemory(MemoryManagerADT mm, void *ptr) {
 		curr = curr->next;
 	}
 
-	// coalescing con el siguiente
 	if (curr != NULL && (uint8_t *) block + block->size == (uint8_t *) curr) {
 		block->size += curr->size;
 		block->next = curr->next;
@@ -142,7 +138,6 @@ void freeMemory(MemoryManagerADT mm, void *ptr) {
 		block->next = curr;
 	}
 
-	// coalescing con el anterior
 	if (prev != NULL && (uint8_t *) prev + prev->size == (uint8_t *) block) {
 		prev->size += block->size;
 		prev->next = block->next;

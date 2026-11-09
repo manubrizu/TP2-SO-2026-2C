@@ -151,7 +151,6 @@ const char scan_code_to_ascii_shift_table[128] = {
 	0,	 0,	  0,   0,	0,	 0,	  0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	 0,	   0,	0,	 0,	  0,   0,	0,
 	0,	 0,	  0,   0,	0,	 0,	  0,	0,	 0,	  0,   0,	0,	 0,	  0,   0,	 0,	   0,	0};
 
-// PID del proceso bloqueado leyendo en read
 static pid_t waitingReader = NO_PID;
 
 static void keyboardBufferPush(char c) {
@@ -162,7 +161,7 @@ static void keyboardBufferPush(char c) {
 	uint64_t nextWriteIndex = (writeIndex + 1) % BUFFER_SIZE;
 
 	if (nextWriteIndex == readIndex) {
-		return; // buffer lleno
+		return;
 	}
 
 	keyboardBuffer[writeIndex] = c;

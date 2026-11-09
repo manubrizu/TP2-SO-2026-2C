@@ -59,7 +59,7 @@ typedef struct {
 	int64_t pid;
 	int64_t parentPid;
 	char name[MAX_NAME_LENGTH];
-	int32_t state; // 0 RUNNING, 1 READY, 2 BLOCKED, 3 ZOMBIE
+	int32_t state;
 	uint8_t priority;
 	uint8_t foreground;
 	uint64_t stackPointer;

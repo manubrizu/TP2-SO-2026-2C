@@ -126,7 +126,6 @@ pid_t createProcess(ProcessEntry entry, uint64_t argc, char **argv, const char *
 	pcb->pendingKill = 0;
 	fdInherit(pcb, parent);
 	processes[pid] = pcb;
-	// Solo el fg actual puede ceder el teclado
 	if (foreground && (parent == NULL || parent->pid == foregroundPid)) {
 		foregroundPid = pid;
 	}
@@ -315,11 +314,9 @@ void killForegroundJob(void) {
 	killMarked(inJob);
 }
 
-// FUNCIONES PRIVADAS
-
 static uint64_t buildInitialStack(void *stackBase, ProcessEntry entry, uint64_t argc, char **argv) {
 	uint64_t stackTop = (uint64_t) stackBase + STACK_SIZE;
-	stackTop &= ~0xFULL; // alinear a 16
+	stackTop &= ~0xFULL;
 
 	StackFrame *frame = (StackFrame *) (stackTop - sizeof(StackFrame));
 	memset(frame, 0, sizeof(StackFrame));
@@ -352,7 +349,6 @@ static pid_t findFreePid() {
 	return NO_PID;
 }
 
-// Lo llama waitPid (o el recolector de zombies)
 static void freeProcess(PCB *pcb) {
 	processes[pcb->pid] = NULL;
 	freeArguments(pcb->argc, pcb->argv);
@@ -447,7 +443,6 @@ static uint8_t isForegroundJob(PCB *pcb) {
 	return pcb != NULL && pcb->foreground && pcb->state != ZOMBIE && pcb->pid != SHELL_PID && pcb->pid != IDLE_PID;
 }
 
-// si es un proceso fg o desciende de uno
 static uint8_t isInForegroundJob(PCB *pcb) {
 	while (pcb != NULL) {
 		if (isForegroundJob(pcb)) {

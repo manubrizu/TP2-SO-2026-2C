@@ -76,7 +76,6 @@ static uint64_t reader(uint64_t argc, char *argv[]) {
 	return 0;
 }
 
-// Arma "prefijo" + numero en dest (el numero tiene como mucho dos digitos)
 static void buildName(char *dest, const char *prefix, uint64_t number) {
 	uint64_t i = 0;
 	for (; prefix[i] != 0; i++) {
@@ -134,5 +133,5 @@ uint64_t mvar(uint64_t argc, char *argv[]) {
 		pids[created++] = pid;
 	}
 
-	return 0; // termina enseguida, los hijos siguen corriendo en background
+	return 0;
 }

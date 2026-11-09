@@ -6,10 +6,10 @@
 #include <stdint.h>
 
 #define STACK_SIZE (4096 * 2)
-#define MAX_NAME_LENGTH 32 // puede cambiar
-#define MAX_PROCESSES 64   // tambien puede cambiar
+#define MAX_NAME_LENGTH 32
+#define MAX_PROCESSES 64
 
-#define LOWEST_PRIORITY 0 // variables
+#define LOWEST_PRIORITY 0
 #define DEFAULT_PRIORITY 1
 #define HIGHEST_PRIORITY 2
 
@@ -51,8 +51,8 @@ typedef struct PCB {
 	int64_t returnValue;
 	pid_t waitingFor;
 
-	int64_t waitingSemaphore;	// índice del semáforo, -1 si no corresponde
-	int8_t waitSemaphoreResult; // 0: pendiente, 1: concedido, -1: cancelado
+	int64_t waitingSemaphore;
+	int8_t waitSemaphoreResult;
 
 	struct UserAllocation *allocations;
 
@@ -65,7 +65,6 @@ typedef struct PCB {
 	uint8_t pendingKill;
 } PCB;
 
-// Snapshot para el ps
 typedef struct ProcessInfo {
 	pid_t pid;
 	pid_t parentPid;
@@ -83,7 +82,7 @@ void initProcesses();
 pid_t createProcess(ProcessEntry entry, uint64_t argc, char *argv[], const char *name, uint8_t priority,
 					uint8_t foreground);
 
-// La usa la syscall, que crea el proceso y redirige stdin/stdout (NULL bg, hereda)
+// La usa la syscall, que crea el proceso y redirige stdin/stdout
 pid_t createProcessWithIO(ProcessEntry entry, uint64_t argc, char *argv[], const char *name, const ProcessIO *io);
 
 void exitProcess(int64_t returnValue);
@@ -102,7 +101,6 @@ void waitChildren();
 int64_t waitPid(pid_t pid);
 uint64_t getProcessList(ProcessInfo *buffer, uint64_t maxCount);
 
-// Libera hijo zombie cualquiera sin bloquear
 pid_t reapZombieChild();
 
 pid_t getForegroundPid();

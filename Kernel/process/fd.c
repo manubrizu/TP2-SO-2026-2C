@@ -50,7 +50,7 @@ int64_t fdRead(PCB *pcb, uint64_t fd, char *buffer, uint64_t count) {
 			return pipeRead(entry->pipeId, buffer, count);
 
 		default:
-			return -1; // fd de escritura
+			return -1;
 	}
 }
 
@@ -68,7 +68,7 @@ int64_t fdWrite(PCB *pcb, uint64_t fd, const char *buffer, uint64_t count) {
 			return pipeWrite(entry->pipeId, buffer, count);
 
 		default:
-			return -1; // fd de lectura
+			return -1;
 	}
 }
 
@@ -88,7 +88,7 @@ int64_t fdClose(PCB *pcb, uint64_t fd) {
 
 void fdCloseAll(PCB *pcb) {
 	for (uint64_t fd = 0; fd < MAX_FDS; fd++) {
-		fdClose(pcb, fd); // si ya esta cerrado devuelve -1 y no hace nada
+		fdClose(pcb, fd);
 	}
 }
 
@@ -171,8 +171,6 @@ int64_t fdOpenNamedPipe(PCB *pcb, const char *name, FdType end) {
 	pipeWaitCounterpart(id, end);
 	return fd;
 }
-
-// FUNCIONES PRIVADAS
 
 static FileDescriptor *getFd(PCB *pcb, uint64_t fd) {
 	if (pcb == NULL || fd >= MAX_FDS || pcb->fds[fd].type == FD_CLOSED) {
