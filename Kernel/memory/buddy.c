@@ -4,9 +4,11 @@
 #include "lib.h"
 #include <stdint.h>
 
+// Buddy system basado en el de xv6: para cada tamaño de bloque hay una lista
+// doblemente enlazada de bloques libres y dos bitmaps (alloc y split)
+
 #define LEAF_SIZE 16 // tamaño minimo de bloque
 
-// implementamos buddy con listas de bloques libres (doblemente enlazadas)
 typedef struct List {
 	struct List *next;
 	struct List *prev;
@@ -26,7 +28,7 @@ struct MemoryManagerCDT {
 	size_t virtualSize; // memoria en potencia de 2 para que pueda usar el buddy
 	size_t capacity;	// cantidad de memoria despues de alineación
 	size_t total;		// cantidad de memoria real recibida en managedSize
-	size_t metadata;	// bytes para sizeInfo, bitmaps,
+	size_t metadata;	// bytes para sizeInfo y bitmaps
 	size_t overhead;
 	size_t usedBlocks;
 };
@@ -50,7 +52,6 @@ static void listRemove(List *node) {
 	node->next->prev = node->prev;
 }
 
-// agrega un bloque libre al principio de la lista
 static void listPush(List *head, void *address) {
 	List *node = address;
 	node->next = head->next;
@@ -74,10 +75,6 @@ static size_t blockCount(MemoryManagerADT mm, size_t order) {
 	return mm->virtualSize / blockSize(order);
 }
 
-// para ver si el bit que representa a un bloque (en un bitmap) está en 1
-// si en alloc está en 1 significa que no está disponible entero
-// si en split está en 1 significa que fue dividido
-// bits[0] guarda los bloques de 0 a 7, bits[1] de 8 a 15, etc
 static int bitIsSet(const unsigned char *bits, size_t index) {
 	unsigned char b = bits[index / 8];
 	unsigned char m = (unsigned char) (1u << (index % 8));
@@ -96,7 +93,6 @@ static void bitClear(unsigned char *bits, size_t index) {
 	bits[index / 8] = b & ~m;
 }
 
-// recibe una dirección de memoria y calcula a qué bloque corresponde dentro del orden indicado
 static size_t indexOf(MemoryManagerADT mm, size_t order, const void *p) {
 	uintptr_t offset = (uintptr_t) p - (uintptr_t) mm->base;
 	return offset / blockSize(order);
@@ -115,25 +111,25 @@ static void markRange(MemoryManagerADT mm, size_t first, size_t last) {
 
 	for (size_t order = 0; order < mm->count; order++) {
 		size_t size = blockSize(order);
-		size_t begin = first / size; // indice del primer bloque
+		size_t begin = first / size;
 		size_t finish = last / size;
 
 		if (last % size != 0) {
-			finish++; // si termina en el medio de un bloque, redondeamos para arriba para marcar ese bloque como usado
-					  // tambien
+			finish++; // el bloque donde termina last tambien se marca
 		}
 
 		for (size_t index = begin; index < finish; index++) {
 			bitSet(mm->sizes[order].alloc, index);
 
-			if (order != 0) { // el orden 0 no tiene bitmap split porque los bloques no se dividen
+			if (order != 0) { // el orden 0 no tiene bitmap split
 				bitSet(mm->sizes[order].split, index);
 			}
 		}
 	}
 }
 
-// un par de buddies son dos bloques del mismo tamaño que forman las mitades de un mismo bloque mas grande
+// si de un par de buddies uno solo esta libre, lo agrega a la lista de libres
+// si estan los dos libres no se agrega ninguno, porque se agrega el bloque padre entero
 static size_t addFreeBlockFromPair(MemoryManagerADT mm, size_t order, size_t index) {
 	size_t buddy;
 
@@ -153,8 +149,7 @@ static size_t addFreeBlockFromPair(MemoryManagerADT mm, size_t order, size_t ind
 	int marked = bitIsSet(mm->sizes[order].alloc, index);
 	int buddyMarked = bitIsSet(mm->sizes[order].alloc, buddy);
 
-	if (marked == buddyMarked) { // si ambos estan libres tampoco los agrega a la lista porque se deben agregar como un
-								 // solo bloque
+	if (marked == buddyMarked) {
 		return 0;
 	}
 
@@ -256,8 +251,7 @@ static size_t calculateMetadataSize(MemoryManagerADT mm) {
 		return 0;
 	}
 
-	metadata = (metadata + LEAF_SIZE - 1) &
-			   ~((size_t) LEAF_SIZE - 1); // redondea para arriba al siguiente multiplo de LEAF_SIZE
+	metadata = (metadata + LEAF_SIZE - 1) & ~((size_t) LEAF_SIZE - 1);
 
 	return metadata;
 }
@@ -287,7 +281,8 @@ static void initializeMetadata(MemoryManagerADT mm) {
 }
 
 static int initializeFreeLists(MemoryManagerADT mm) {
-	markRange(mm, 0, mm->metadata); // marcar como no disponibles bytes para metadata
+	// la metadata y el relleno hasta la potencia de 2 nunca se entregan
+	markRange(mm, 0, mm->metadata);
 	markRange(mm, mm->capacity, mm->virtualSize);
 
 	size_t freeBytes = 0;
@@ -412,14 +407,14 @@ void freeMemory(MemoryManagerADT mm, void *ptr) {
 		return;
 	}
 	uintptr_t offset = address - base;
-	if (offset % LEAF_SIZE != 0) { // direccion no alineada
+	if (offset % LEAF_SIZE != 0) {
 		return;
 	}
 	unsigned char *block = ptr;
 	size_t order = findAllocatedOrder(mm, block);
 	size_t index = indexOf(mm, order, block);
 	if (offset % blockSize(order) != 0 || mm->usedBlocks == 0 ||
-		!bitIsSet(mm->sizes[order].alloc, index)) { // que la direccion sea inicio de un bloque y haya asignación
+		!bitIsSet(mm->sizes[order].alloc, index)) {
 		return;
 	}
 	while (order + 1 < mm->count) {
@@ -435,7 +430,7 @@ void freeMemory(MemoryManagerADT mm, void *ptr) {
 		if (bitIsSet(mm->sizes[order].alloc, buddyIndex)) {
 			break;
 		}
-		// si el buddy estaba libre, los uno
+		// si el buddy esta libre se fusionan y se sigue subiendo de orden
 		unsigned char *buddyAddress = blockAddress(mm, order, buddyIndex);
 		listRemove((List *) buddyAddress);
 		if (buddyIndex < index) {

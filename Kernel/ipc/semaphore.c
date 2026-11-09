@@ -108,7 +108,7 @@ static void removeFromQueue(Semaphore *sem, pid_t pid) {
 		if (sem->waitingPids[queuePosition(sem, i)] != pid) {
 			continue;
 		}
-		for (uint64_t j = i; j + 1 < sem->queueCount; j++) { // corre los siguientes un lugar para tapar el hueco
+		for (uint64_t j = i; j + 1 < sem->queueCount; j++) {
 			sem->waitingPids[queuePosition(sem, j)] = sem->waitingPids[queuePosition(sem, j + 1)];
 		}
 		sem->queueCount--;
@@ -239,8 +239,7 @@ int64_t semWait(const char *name) {
 	pcb->waitingSemaphore = index;
 	pcb->waitSemaphoreResult = WAIT_PENDING;
 	release(&tableLock);
-	while (pcb->waitSemaphoreResult ==
-		   WAIT_PENDING) { // no hace espera activa, el scheduler no elige procesos bloqueados
+	while (pcb->waitSemaphoreResult == WAIT_PENDING) {
 		pcb->state = BLOCKED;
 		release(&sem->lock);
 		yield();

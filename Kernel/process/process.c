@@ -9,8 +9,8 @@
 #include <scheduler.h>
 #include <userMemory.h>
 
-#define KERNEL_CS 0x08		 // verificar con gdb
-#define KERNEL_SS 0x00		 // verificar, puede llegar a ser nulo
+#define KERNEL_CS 0x08
+#define KERNEL_SS 0x00
 #define INITIAL_RFLAGS 0x202 // IF = 1 + bit 1 reservado
 
 typedef struct StackFrame {
