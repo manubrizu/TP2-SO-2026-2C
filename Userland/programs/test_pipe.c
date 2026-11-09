@@ -7,7 +7,7 @@
 #define READ_CHUNK 64
 
 static uint64_t pipeChild(uint64_t argc, char *argv[]) {
-	printf("hola desde el hijo\n"); // va al pipe, no a la pantalla
+	printf("hola desde el hijo\n");
 	return 0;
 }
 
@@ -37,7 +37,6 @@ uint64_t pipetest(uint64_t argc, char *argv[]) {
 
 	printf("write en fd de lectura: %d\n", (int) sys_write(0, "x", 1)); // -1
 
-	// Redirección: el stdout del hijo es el extremo de escritura del pipe
 	sys_pipe(p);
 	ProcessIO io = {0, INHERIT_FD, (int64_t) p[1]};
 	int64_t pid = sys_create_process(pipeChild, 0, NULL, "pipe_child", &io);
@@ -53,7 +52,6 @@ uint64_t pipetest(uint64_t argc, char *argv[]) {
 	sys_close(p[0]);
 	sys_waitpid(pid);
 
-	// Validación: un extremo de escritura no puede ser stdin
 	sys_pipe(p);
 	ProcessIO bad = {0, (int64_t) p[1], INHERIT_FD};
 	printf("stdin invalido: %d\n", (int) sys_create_process(pipeChild, 0, NULL, "bad", &bad)); // -1
@@ -63,7 +61,6 @@ uint64_t pipetest(uint64_t argc, char *argv[]) {
 	return 0;
 }
 
-// pipe_writer <nombre> <texto> [veces]: escribe el texto (con \n) en el pipe con nombre
 uint64_t pipe_writer(uint64_t argc, char *argv[]) {
 	uint64_t times = DEFAULT_TIMES;
 	if (argc < 2 || argc > 3 || (argc == 3 && (!parseUint(argv[2], &times) || times == 0))) {
@@ -71,7 +68,7 @@ uint64_t pipe_writer(uint64_t argc, char *argv[]) {
 		return -1;
 	}
 
-	int64_t fd = sys_pipe_open(argv[0], PIPE_WRITE); // bloquea hasta que haya un lector
+	int64_t fd = sys_pipe_open(argv[0], PIPE_WRITE);
 	if (fd < 0) {
 		printf("pipe_writer: no se pudo abrir '%s'\n", argv[0]);
 		return -1;
@@ -86,18 +83,17 @@ uint64_t pipe_writer(uint64_t argc, char *argv[]) {
 		}
 	}
 
-	sys_close(fd); // el lector recibe EOF
+	sys_close(fd);
 	return 0;
 }
 
-// pipe_reader <nombre>: imprime todo lo que llega por el pipe con nombre hasta EOF
 uint64_t pipe_reader(uint64_t argc, char *argv[]) {
 	if (argc != 1) {
 		printf("uso: pipe_reader <nombre>\n");
 		return -1;
 	}
 
-	int64_t fd = sys_pipe_open(argv[0], PIPE_READ); // bloquea hasta que haya un escritor
+	int64_t fd = sys_pipe_open(argv[0], PIPE_READ);
 	if (fd < 0) {
 		printf("pipe_reader: no se pudo abrir '%s'\n", argv[0]);
 		return -1;

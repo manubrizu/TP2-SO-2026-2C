@@ -4,7 +4,7 @@
 #include <userMemory.h>
 
 #define ALLOCATION_MAGIC 0x55534552414C4C43ULL //"USERALLC"
-#define KERNEL_RESERVE (4UL * 1024 * 1024) // 4 MB que los procesos de usuario no pueden tomar
+#define KERNEL_RESERVE (4UL * 1024 * 1024)	   // 4 MB que los procesos de usuario no pueden tomar
 
 // 32 bytes, el puntero sigue alineado a 16
 typedef struct UserAllocation {
@@ -40,7 +40,7 @@ void *userAlloc(PCB *owner, uint64_t size) {
 	}
 	owner->allocations = node;
 
-	return node + 1; // el usuario recibe lo que viene despues del nodo
+	return node + 1;
 }
 
 int64_t userFree(PCB *owner, void *ptr) {
@@ -50,7 +50,7 @@ int64_t userFree(PCB *owner, void *ptr) {
 
 	UserAllocation *node = (UserAllocation *) ptr - 1;
 	if (node->magic != ALLOCATION_MAGIC || node->owner != owner->pid) {
-		return -1; // puntero invalido o de otro proceso, o ya liberado
+		return -1;
 	}
 
 	if (node->prev != NULL) {

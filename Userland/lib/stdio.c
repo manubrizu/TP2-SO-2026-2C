@@ -29,7 +29,7 @@ int printf(const char *fmt, ...) {
 		}
 		fmt++;
 		int isLong = 0;
-		if (*fmt == 'l'){
+		if (*fmt == 'l') {
 			fmt++;
 			isLong = 1;
 		}

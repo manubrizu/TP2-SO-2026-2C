@@ -47,8 +47,6 @@ void yield(void) {
 	_forceSwitch();
 }
 
-// FUNCIONES PRIVADAS
-
 static uint64_t idle(uint64_t argc, char *argv[]) {
 	(void) argc;
 	(void) argv;

@@ -19,10 +19,8 @@ typedef struct {
 
 struct PCB;
 
-// 0, 1 y 2 apuntan a la terminal y resto cerrados
 void fdInitDefault(struct PCB *pcb);
 
-// Hijo hereda STDIN, STDOUT y STDERR del padre
 void fdInherit(struct PCB *child, const struct PCB *parent);
 
 int64_t fdRead(struct PCB *pcb, uint64_t fd, char *buffer, uint64_t count);

@@ -44,9 +44,8 @@ int64_t pipeCreate(void) {
 	return -1;
 }
 
-// Si hay un pipe activo con ese nombre lo devuelve, sino crea uno nuevo
 int64_t pipeOpenNamed(const char *name) {
-	if(!validPipeName(name)){
+	if (!validPipeName(name)) {
 		return -1;
 	}
 	for (int64_t id = 0; id < MAX_PIPES; id++) {
@@ -78,7 +77,7 @@ int64_t pipeAddRef(int64_t id, FdType end) {
 	else {
 		return -1;
 	}
-	wakeWaiters(id); // despierta a los que esperan en el open en el extremo opuesto
+	wakeWaiters(id);
 	return 0;
 }
 
@@ -122,7 +121,7 @@ int64_t pipeRead(int64_t id, char *buffer, uint64_t count) {
 	}
 
 	if (pipe->count == 0) {
-		return 0; // EOF
+		return 0;
 	}
 
 	uint64_t read = 0;
@@ -132,7 +131,7 @@ int64_t pipeRead(int64_t id, char *buffer, uint64_t count) {
 		pipe->count--;
 	}
 
-	wakeWaiters(id); // hay lugar para escritores bloqueados
+	wakeWaiters(id);
 	return (int64_t) read;
 }
 
@@ -158,7 +157,7 @@ int64_t pipeWrite(int64_t id, const char *buffer, uint64_t count) {
 			pipe->count++;
 		}
 
-		wakeWaiters(id); // datos para lectores bloqueados
+		wakeWaiters(id);
 	}
 	return (int64_t) written;
 }
@@ -169,8 +168,6 @@ void pipeWaitCounterpart(int64_t id, FdType end) {
 		waitForPipe(id);
 	}
 }
-
-// PRIVADAS
 
 static Pipe *getPipe(int64_t id) {
 	if (id < 0 || id >= MAX_PIPES || !pipes[id].active) {
@@ -199,7 +196,7 @@ static void wakeWaiters(int64_t id) {
 	}
 }
 
-static int validPipeName(const char *name){
+static int validPipeName(const char *name) {
 	if (name == NULL || name[0] == '\0') {
 		return 0;
 	}
