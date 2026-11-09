@@ -14,7 +14,7 @@
 void terminalInit();
 void terminalClear();
 void terminalPutChar(char c);
-void terminalWrite(const char * str);
+void terminalWrite(const char *str);
 void terminalLockPrompt();
 void terminalUnlockPrompt();
 void terminalSetScale(uint64_t scale);

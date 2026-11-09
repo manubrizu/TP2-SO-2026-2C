@@ -1,8 +1,8 @@
 #ifndef SHELL_H
 #define SHELL_H
 
-#include <stdio.h>
 #include <libString.h>
+#include <stdio.h>
 
 #define MAX_COMMAND_LENGTH 128
 #define PROMPT "user@kernel:~$ "
@@ -11,8 +11,8 @@
 typedef void (*commandFunction)(void);
 
 typedef struct {
-    const char * name;
-    commandFunction function;
+	const char *name;
+	commandFunction function;
 } CMD;
 
 void shellStart(void);
