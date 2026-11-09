@@ -53,13 +53,28 @@ static uint64_t parseArgs(char *line, char *argv[], uint64_t maxArgs) {
 	return argc;
 }
 
+static int extractBackground(Command *cmd){
+	if(cmd->argc == 0){
+		return 0;
+	}
+	char *last = cmd->argv[cmd->argc - 1];
+	uint64_t length = strlen(last);
+	if(last[length - 1] != '&'){
+		return 0;
+	}
+	if(length == 1){
+		cmd->argc--;
+	}
+	else{
+		last[length - 1] = 0;
+	}
+	return 1;
+}
+
 static int parseCommand(char *text, Command *cmd, int *background) {
 	cmd->argc = parseArgs(text, cmd->argv, MAX_ARGS);
 
-	*background = (cmd->argc > 0 && strcmp(cmd->argv[cmd->argc - 1], "&") == 0);
-	if (*background) {
-		cmd->argc--;
-	}
+	*background = extractBackground(cmd);
 
 	if (cmd->argc == 0) {
 		printf("sintaxis invalida\n");
@@ -68,7 +83,7 @@ static int parseCommand(char *text, Command *cmd, int *background) {
 
 	cmd->program = findProgram(cmd->argv[0]);
 	if (cmd->program == NULL || cmd->program->category == PROGRAM_HIDDEN) {
-		printf("command not found: %s\n", cmd->argv[0]);
+		printf("comando no encontrado: %s\n", cmd->argv[0]);
 		return -1;
 	}
 	return 0;
@@ -172,7 +187,7 @@ void shellStart(void) {
 
 	clearScreen();
 	printf("TPE Sistemas Operativos\n");
-	printf("Type 'help' for available commands.\n\n");
+	printf("Escriba 'help' para ver los comandos disponibles.\n\n");
 
 	while (1) {
 		reapBackground();
