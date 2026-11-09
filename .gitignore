@@ -33,6 +33,4 @@ report.tasks
 strace_out
 *.PVS-Studio.*.bash_history
 .config/
-strace_out
 pvs.log
-report.tasks
