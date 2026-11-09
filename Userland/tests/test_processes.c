@@ -15,6 +15,15 @@ typedef struct P_rq {
   enum State state;
 } p_rq;
 
+static void killAlive(p_rq p_rqs[], uint64_t count){
+  for(uint64_t i = 0; i < count; i++){
+    if(p_rqs[i].state != KILLED){
+      my_kill(p_rqs[i].pid);
+      my_wait(p_rqs[i].pid);
+    }
+  }
+}
+
 int64_t test_processes(uint64_t argc, char *argv[]) {
   uint8_t rq;
   uint8_t alive = 0;
@@ -43,6 +52,7 @@ int64_t test_processes(uint64_t argc, char *argv[]) {
 
       if (p_rqs[rq].pid == -1) {
         printf("test_processes: ERROR creating process\n");
+        killAlive(p_rqs, rq);
         return -1;
       } else {
         p_rqs[rq].state = RUNNING;
@@ -61,6 +71,7 @@ int64_t test_processes(uint64_t argc, char *argv[]) {
             if (p_rqs[rq].state == RUNNING || p_rqs[rq].state == BLOCKED) {
               if (my_kill(p_rqs[rq].pid) == -1) {
                 printf("test_processes: ERROR killing process\n");
+                killAlive(p_rqs, max_processes);
                 return -1;
               }
               p_rqs[rq].state = KILLED;
@@ -73,6 +84,7 @@ int64_t test_processes(uint64_t argc, char *argv[]) {
             if (p_rqs[rq].state == RUNNING) {
               if (my_block(p_rqs[rq].pid) == -1) {
                 printf("test_processes: ERROR blocking process\n");
+                killAlive(p_rqs, max_processes);                
                 return -1;
               }
               p_rqs[rq].state = BLOCKED;
@@ -86,6 +98,7 @@ int64_t test_processes(uint64_t argc, char *argv[]) {
         if (p_rqs[rq].state == BLOCKED && GetUniform(100) % 2) {
           if (my_unblock(p_rqs[rq].pid) == -1) {
             printf("test_processes: ERROR unblocking process\n");
+            killAlive(p_rqs, max_processes);
             return -1;
           }
           p_rqs[rq].state = RUNNING;
