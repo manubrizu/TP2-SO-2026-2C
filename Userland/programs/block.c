@@ -4,7 +4,6 @@
 #include <stdio.h>
 
 #define MAX_PS 64
-#define STATE_BLOCKED 2
 
 uint64_t block(uint64_t argc, char *argv[]) {
 	uint64_t pid;
@@ -25,7 +24,7 @@ uint64_t block(uint64_t argc, char *argv[]) {
 	for (uint64_t i = 0; i < count; i++) {
 		if ((uint64_t) list[i].pid == pid) {
 			found = 1;
-			blocked = (list[i].state == STATE_BLOCKED);
+			blocked = (list[i].state == PROCESS_BLOCKED);
 		}
 	}
 	sys_free(list);

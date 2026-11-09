@@ -86,8 +86,6 @@ int main() {
 	timer_init();
 	load_idt();
 
-	//((EntryPoint) sampleCodeModuleAddress)();
-
 	while (1) {
 		_hlt();
 	};

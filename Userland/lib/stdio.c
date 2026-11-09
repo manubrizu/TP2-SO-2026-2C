@@ -28,11 +28,14 @@ int printf(const char *fmt, ...) {
 			continue;
 		}
 		fmt++;
-		if (*fmt == 'l')
+		int isLong = 0;
+		if (*fmt == 'l'){
 			fmt++;
+			isLong = 1;
+		}
 		switch (*fmt) {
 			case 'd': {
-				int64_t v = va_arg(ap, int);
+				int64_t v = isLong ? va_arg(ap, int64_t) : va_arg(ap, int);
 				if (v < 0) {
 					putChar('-');
 					count++;
@@ -42,10 +45,10 @@ int printf(const char *fmt, ...) {
 				break;
 			}
 			case 'u':
-				count += printUnsigned(va_arg(ap, unsigned), 10);
+				count += printUnsigned(isLong ? va_arg(ap, uint64_t) : va_arg(ap, unsigned), 10);
 				break;
 			case 'x':
-				count += printUnsigned(va_arg(ap, unsigned), 16);
+				count += printUnsigned(isLong ? va_arg(ap, uint64_t) : va_arg(ap, unsigned), 16);
 				break;
 			case 'c':
 				putChar(va_arg(ap, int));

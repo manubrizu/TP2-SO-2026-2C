@@ -19,5 +19,6 @@ uint64_t help(uint64_t argc, char *argv[]) {
 	printf("\nTests de la catedra:\n");
 	printCategory(PROGRAM_TEST);
 	printf("\nAgregar '&' al final para ejecutar en background.\n");
+	printf("Usar '|' entre dos comandos para conectarlos con un pipe (ej: cat | wc).\n");
 	return 0;
 }

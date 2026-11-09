@@ -7,13 +7,13 @@
 
 static const char *stateName(int32_t state) {
 	switch (state) {
-		case 0:
+		case PROCESS_RUNNING:
 			return "RUNNING";
-		case 1:
+		case PROCESS_READY:
 			return "READY";
-		case 2:
+		case PROCESS_BLOCKED:
 			return "BLOCKED";
-		case 3:
+		case PROCESS_ZOMBIE:
 			return "ZOMBIE";
 		default:
 			return "?";

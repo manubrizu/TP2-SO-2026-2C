@@ -137,7 +137,7 @@ Con `use_sem = 0`, pueden producirse condiciones de carrera y el resultado puede
 
 ### 2.3 Background, pipes y teclado
 
-**Background:** se agrega `&` al final de un comando.
+**Background:** se agrega `&` al final de un comando, separado o pegado al último argumento (`loop 2 &` o `loop 2&`).
 
 ```bash
 loop 2 &
@@ -698,6 +698,7 @@ Estas pruebas comprueban escenarios concretos de ejecución, pero no constituyen
 - Solo se admite un pipe por línea de comandos.
 - La terminal es compartida y las salidas en background pueden mezclarse con el texto ingresado.
 - Solamente el proceso con acceso al foreground puede leer desde el teclado.
+- Los nombres de pipes y semáforos tienen como máximo 31 caracteres.
 
 ### MVar
 
