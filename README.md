@@ -752,7 +752,7 @@ Se utilizaron los tests `test_mm`, `test_proc`, `test_prio`, `test_sync` y sus u
 
 Se adaptaron a las interfaces del kernel mediante `Userland/tests/syscall.c`.
 
-También se incorporaron ajustes específicos necesarios para la ejecución, como una advertencia en `test_mm` cuando el valor pedido supera la memoria libre, y el límite de 64 procesos en `test_proc`, que evita desbordar la pila del proceso con argumentos grandes..
+También se incorporaron ajustes específicos necesarios para la ejecución, como una advertencia en `test_mm` cuando el valor pedido supera la memoria libre, y el límite de 64 procesos en `test_proc`, que evita desbordar la pila del proceso con argumentos grandes. A su vez, si `test_proc` falla al crear, matar, bloquear o desbloquear uno de sus hijos, antes de terminar mata y espera a los que siguen vivos. Así no quedan procesos huérfanos ocupando la tabla de procesos ni hace falta terminarlos manualmente desde la shell. 
 
 **Kernel base**
 
