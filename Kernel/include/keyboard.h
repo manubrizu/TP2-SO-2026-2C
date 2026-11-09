@@ -16,5 +16,6 @@
 void keyboardHandler(void);
 char keyboardRead(void);
 void keyboardHandlePendingKill(void);
+void keyboardRemoveReader(int64_t pid);
 
 #endif

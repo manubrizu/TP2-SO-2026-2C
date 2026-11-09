@@ -205,6 +205,12 @@ char keyboardRead(void) {
 	return keyboardReadChar();
 }
 
+void keyboardRemoveReader(pid_t pid) {
+	if (waitingReader == pid) {
+		waitingReader = NO_PID;
+	}
+}
+
 void keyboardHandler(void) {
 	uint8_t scancode = inb(KEYBOARD_DATA_PORT);
 

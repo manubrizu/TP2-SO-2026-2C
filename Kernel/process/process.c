@@ -8,6 +8,7 @@
 #include <process.h>
 #include <scheduler.h>
 #include <userMemory.h>
+#include <keyboard.h>
 
 #define KERNEL_CS 0x08
 #define KERNEL_SS 0x00
@@ -393,6 +394,8 @@ static void terminateProcess(PCB *pcb, int64_t returnValue) {
 	}
 
 	semRemoveWaiter(pcb);
+	keyboardRemoveReader(pcb->pid);
+	semCloseAll(pcb);
 	semCloseAll(pcb);
 	fdCloseAll(pcb);
 	pcb->returnValue = returnValue;
