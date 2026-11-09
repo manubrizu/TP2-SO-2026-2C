@@ -50,6 +50,7 @@ Alternativamente, dentro del contenedor:
 | `make buddy` | Compila utilizando el buddy system |
 | `make clean` | Elimina los archivos generados |
 | `make pvs` | Ejecuta PVS-Studio y genera `report.tasks` (se ejecuta fuera del contenedor) |
+| `make mm-native` | Corre un test del memory manager en el host con ASan y UBSan (`make mm-native MM=buddy` para el buddy) |
 
 El kernel y userland se compilan utilizando GCC con `-Wall`, sin warnings con ambos administradores de memoria.
 
@@ -69,19 +70,17 @@ La ejecución se realiza fuera del contenedor, ya que QEMU utiliza la interfaz g
 
 El proyecto fue analizado con PVS-Studio, excluyendo Bootloader y Toolchain por tratarse principalmente de código reutilizado del TP de Arquitectura.
 
-Las advertencias restantes se consideran falsos positivos. Se identifican por función porque los números de línea cambian al modificar el código:
+Quedan cinco advertencias que consideramos falsos positivos. Se identifican por función porque los números de línea cambian al modificar el código:
 
 | Ubicación | Código | Justificación |
 |---|---|---|
 | `pipe.c` (esperas de `pipeRead`, `pipeWrite` y `pipeWaitCounterpart`) y `process.c` (`waitPid`) | V1044 | Los bucles vuelven a verificar la condición después de bloquear y ceder la CPU. No representan espera activa mientras el proceso permanece bloqueado. |
-| `semaphore.c` | V560 | Re-chequeo defensivo de `waitingSemaphore` luego de tomar los locks. |
 | `naiveConsole.c` | V1009 | Código base de la cátedra. El buffer se sobrescribe en `uintToBase`. |
-| `terminal.c` | V524 | `charWidth` y `charHeight` coinciden porque la fuente es cuadrada de 8x8. |
 
 También se identificaron advertencias informativas:
 
 - **V566:** uso de direcciones fijas convertidas a punteros, necesario en el kernel.
-- **V776:** ciclos infinitos intencionales en el loader de userland, la shell y MVar.
+- **V776:** ciclos infinitos intencionales en el loader de userland y la shell.
 - **V525:** bloques similares en la administración de file descriptors.
 - **V576:** formatos de `printf` en los tests de la cátedra.
 
@@ -680,6 +679,17 @@ En los escenarios probados, el escritor continuó ejecutando hasta completar el 
 El código temporal utilizado para estas pruebas se retiró antes de dejar la versión definitiva.
 
 Estas pruebas comprueban escenarios concretos de ejecución, pero no constituyen una verificación formal de todas las intercalaciones posibles.
+
+### 4.8 Test nativo del memory manager
+
+Se ejecutó un test del memory manager compilado en el host con AddressSanitizer y UndefinedBehaviorSanitizer:
+
+```bash
+make mm-native
+make mm-native MM=buddy
+```
+
+Verifica alineación, liberaciones inválidas y dobles, fusión de bloques y un stress aleatorio de 200000 operaciones comprobando el contenido de cada bloque. Ambos administradores terminan con `OK` y vuelven a su estado inicial al liberar todo.
 
 ---
 
