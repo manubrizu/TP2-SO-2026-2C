@@ -46,6 +46,7 @@ static const Program programs[] = {
 	{"test_pipe", pipetest, PROGRAM_COMMAND, "test_pipe"},
 	{"pipe_writer", pipe_writer, PROGRAM_COMMAND, "pipe_writer <nombre> <texto> [veces]"},
 	{"pipe_reader", pipe_reader, PROGRAM_COMMAND, "pipe_reader <nombre>"},
+	{"sems", sems, PROGRAM_COMMAND, "sems"},
 
 	{"test_mm", test_mm, PROGRAM_TEST, "test_mm <max_memory>"},
 	{"test_proc", testProcEntry, PROGRAM_TEST, "test_proc <max_processes>"},
