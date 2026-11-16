@@ -157,6 +157,10 @@ static uint64_t sysPipeOpen(uint64_t name, uint64_t mode, uint64_t a3, uint64_t 
 	return (uint64_t) fdOpenNamedPipe(getCurrentProcess(), (const char *) name, end);
 }
 
+static uint64_t sysSemInfo(uint64_t out, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5){
+	return semsInfo((SemInfo *) out);
+}
+
 static const SyscallHandler syscallTable[] = {
 	[SYS_READ] = sysRead,
 	[SYS_WRITE] = sysWrite,
@@ -190,6 +194,7 @@ static const SyscallHandler syscallTable[] = {
 	[SYS_PIPE] = sysPipe,
 	[SYS_CLOSE] = sysClose,
 	[SYS_PIPE_OPEN] = sysPipeOpen,
+	[SYS_SEM_INFO] = sysSemInfo,
 };
 
 #define SYSCALL_COUNT (sizeof(syscallTable) / sizeof(syscallTable[0]))

@@ -359,3 +359,22 @@ void semCloseAll(PCB *pcb) {
 	}
 	release(&tableLock);
 }
+
+uint64_t semsInfo(SemInfo *out){
+	uint64_t count = 0;
+	acquire(&tableLock);
+	for (int64_t i = 0; i < MAX_SEMAPHORES; i++) {
+		Semaphore *sem = &semaphores[i];
+		if(sem->active){
+			acquire(&sem->lock);
+			strCopy(out[count].name, sem->name, MAX_SEM_NAME);
+			out[count].value = sem->value;
+			out[count].openCount = sem->openCount;
+			out[count].queueCount = sem->queueCount;
+			release(&sem->lock);
+			count++;
+		}
+	}
+	release(&tableLock);
+	return count;
+}

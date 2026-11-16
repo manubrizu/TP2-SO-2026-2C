@@ -44,6 +44,7 @@
 #define SYS_KILL_TREE 29
 #define SYS_SEM_WAIT_PROTECTED 30
 #define SYS_SEM_POST_PROTECTED 31
+#define SYS_SEM_INFO 32
 
 uint64_t syscallDispatcher(uint64_t arg1, uint64_t arg2, uint64_t arg3, uint64_t arg4, uint64_t arg5, uint64_t sysID);
 

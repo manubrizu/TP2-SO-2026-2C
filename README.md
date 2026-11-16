@@ -110,6 +110,7 @@ También se identificaron advertencias informativas:
 | `test_pipe` | — | Ejecuta pruebas de pipes |
 | `pipe_writer` | `<nombre> <texto> [veces]` | Escribe texto en un pipe con nombre |
 | `pipe_reader` | `<nombre>` | Lee de un pipe con nombre |
+| `sems` | - | Lista los semáforos activos con su nombre, valor, cantidad de aperturas y cantidad de procesos esperando |
 
 Los comandos `kill`, `killtree`, `nice` y `block` rechazan operaciones no permitidas sobre procesos del sistema como la shell e idle.
 

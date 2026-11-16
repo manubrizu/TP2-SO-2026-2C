@@ -73,6 +73,13 @@ typedef struct {
 	int64_t stdoutFd;
 } ProcessIO;
 
+typedef struct {
+	char name[MAX_NAME_LENGTH];
+	uint64_t value;
+	uint64_t openCount;
+	uint64_t queueCount;
+} SemInfo;
+
 typedef uint64_t (*ProcessEntry)(uint64_t argc, char *argv[]);
 
 int64_t sys_read(uint64_t fd, char *buffer, uint64_t count);
@@ -107,5 +114,6 @@ int64_t sys_close(uint64_t fd);
 int64_t sys_pipe_open(const char *name, uint64_t mode);
 int64_t sys_sem_wait_protected(const char *name);
 int64_t sys_sem_post_protected(const char *name);
+uint64_t sys_sem_info(SemInfo *out);
 
 #endif
