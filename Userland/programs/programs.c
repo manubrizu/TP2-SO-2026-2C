@@ -33,7 +33,7 @@ static const Program programs[] = {
 	{"mem", mem, PROGRAM_COMMAND, "mem"},
 	{"ps", ps, PROGRAM_COMMAND, "ps"},
 	{"loop", loop, PROGRAM_COMMAND, "loop [segundos]"},
-	{"kill", kill, PROGRAM_COMMAND, "kill <pid>"},
+	{"kill", kill, PROGRAM_COMMAND, "kill <pid> [pid ...]"},
 	{"killtree", killtree, PROGRAM_COMMAND, "killtree <pid>"},
 	{"nice", nice, PROGRAM_COMMAND, "nice <pid> <0-2>"},
 	{"block", block, PROGRAM_COMMAND, "block <pid>"},
